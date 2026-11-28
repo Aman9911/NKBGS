@@ -1,4 +1,4 @@
-import { Inter } from "next/font/google";
+import { Inter, Manrope, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { Providers } from "../store/providers";
 import { Toaster } from "react-hot-toast";
@@ -6,8 +6,29 @@ import Navbar from "./components/client/navbar/Navbar";
 import HideNavbar from "./components/client/HideNavbar";
 import Footer from "./components/client/Footer";
 import ClientOnlyAOS from "./components/client/ClientOnlyAOS";
+import { ThemeProvider } from "./components/client/ThemeProvider";
+import RouteProgress from "./components/client/RouteProgress";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-playfair",
+  display: "swap",
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-manrope",
+  display: "swap",
+});
 
 export const metadata = {
   title: {
@@ -76,21 +97,49 @@ export const metadata = {
   },
 };
 
+const themeInitScript = `
+  (function() {
+    try {
+      var saved = localStorage.getItem('nkbgs-theme');
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
+      if (theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+      document.documentElement.style.colorScheme = theme;
+    } catch (e) {}
+  })();
+`;
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        <Providers>
-          <HideNavbar>
-            <Navbar />
-          </HideNavbar>
-          <ClientOnlyAOS />
-          <main className="bg-gray-200 text-gray-950">{children}</main>
-          <HideNavbar>
-            <Footer />
-          </HideNavbar>
-          <Toaster />
-        </Providers>
+    <html
+      lang="en"
+      className={`scroll-smooth ${inter.variable} ${playfair.variable} ${manrope.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="font-sans bg-[#F7F4EC] dark:bg-[#0B1C2B] text-[#263445] dark:text-[#E5E0D5] antialiased overflow-x-hidden transition-colors duration-200">
+        <ThemeProvider>
+          <Providers>
+            <RouteProgress />
+            <HideNavbar>
+              <Navbar />
+            </HideNavbar>
+            <ClientOnlyAOS />
+            <main className="min-h-screen bg-[#F7F4EC] dark:bg-[#0B1C2B] text-[#263445] dark:text-[#E5E0D5] transition-colors duration-200">
+              {children}
+            </main>
+            <HideNavbar>
+              <Footer />
+            </HideNavbar>
+            <Toaster position="top-right" />
+          </Providers>
+        </ThemeProvider>
       </body>
     </html>
   );

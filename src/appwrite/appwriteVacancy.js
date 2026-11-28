@@ -51,6 +51,20 @@ export class Service {
       return false;
     }
   }
+
+  async updateVacancy(id, data) {
+    try {
+      return await this.databases.updateDocument(
+        conf.appwriteDatabaseId,
+        conf.appwriteVacancyId,
+        id,
+        { ...data }
+      );
+    } catch (error) {
+      console.error("Appwrite service :: updateVacancy :: error", error);
+      throw error;
+    }
+  }
 }
 
 const vacancyService = new Service();

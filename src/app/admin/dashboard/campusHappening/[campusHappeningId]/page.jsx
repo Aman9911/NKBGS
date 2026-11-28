@@ -1,53 +1,24 @@
 "use client";
-import Button from "@/app/components/Button";
-import Infra from "@/app/components/Infra";
+import AdminEditorialEditor from "@/app/components/AdminEditorialEditor";
 import campusHappeningService from "@/appwrite/appwriteCampusHappening";
-import imageUploadService from "@/appwrite/imageUploadService";
-import { useRouter } from "next/navigation";
-import React, { useEffect, useState } from "react";
-import toast from "react-hot-toast";
+import React from "react";
 
 const CampusHappeningId = ({ params }) => {
-  const [infrastructure, setInfrastructure] = useState(null);
-  const id = params.campusHappeningId;
-  const router = useRouter();
-
-  useEffect(() => {
-    campusHappeningService.getCampusHappeningById(id).then((infraData) => {
-      if (infraData) {
-        setInfrastructure(infraData);
-      }
-    });
-  }, [id]);
-
-  const onSubmit = async (data) => {
-    const thumbnail =
-      data.thumbnail instanceof File
-        ? await imageUploadService.uploadFile(data.thumbnail)
-        : data?.thumbnail;
-    if (thumbnail) {
-      await campusHappeningService.updateCampusHappening(id, {
-        ...data,
-        thumbnail: thumbnail.$id,
-      });
-      toast.success("Data uploaded successfully", { position: "top-right" });
-      router.push("/admin/dashboard/campusHappening");
-    }
-  };
-
   return (
-    <>
-      <div className="text-right">
-        <Button
-          label="Cancel"
-          small
-          onClick={() => {
-            router.push('/admin/dashboard/campusHappening')
-          }}
-        />
-      </div>
-      <Infra infrastructure={infrastructure} onSubmit={onSubmit} />
-    </>
+    <AdminEditorialEditor
+      id={params.campusHappeningId}
+      eyebrow="Campus Life"
+      fallbackHeading="Edit Campus Happening"
+      backLabel="Back to Happenings"
+      backPath="/admin/dashboard/campusHappening"
+      itemLabel="Campus happening"
+      fetchById={(docId) =>
+        campusHappeningService.getCampusHappeningById(docId)
+      }
+      updateById={(docId, payload) =>
+        campusHappeningService.updateCampusHappening(docId, payload)
+      }
+    />
   );
 };
 

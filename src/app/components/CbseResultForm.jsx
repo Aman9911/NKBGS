@@ -1,37 +1,110 @@
-import React, { useEffect, useState } from "react";
-import Input from "@/app/components/inputs/Input";
-import Button from "@/app/components/Button";
+"use client";
+import { startRouteProgress } from "@/app/components/client/RouteProgress";
 import Table from "@/app/components/Table";
-import SchoolToppersModal from "./modals/SchoolToppersModal";
-import SchoolAchieversModal from "./modals/SchoolAchieversModal";
-import SchoolSubjectWiseModal from "./modals/SchoolSubjectWiseModal";
-import SchoolNinetyModal from "./modals/SchoolNinetyModal";
-import { useForm } from "react-hook-form";
 import cbseResultClassXService from "@/appwrite/appwriteCbseResultClassX";
 import imageUploadService from "@/appwrite/imageUploadService";
-import toast from "react-hot-toast";
+import { PlusIcon } from "@heroicons/react/24/outline";
 import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import toast from "react-hot-toast";
+import SchoolAchieversModal from "./modals/SchoolAchieversModal";
+import SchoolNinetyModal from "./modals/SchoolNinetyModal";
+import SchoolSubjectWiseModal from "./modals/SchoolSubjectWiseModal";
+import SchoolToppersModal from "./modals/SchoolToppersModal";
 
-const CbseResultForm = ({ cbse }) => {
+const inputClass =
+  "w-full px-4 py-2.5 rounded-[8px] text-sm bg-[#F7F4EC] dark:bg-[#0B1C2B] border border-[#E5E0D5] dark:border-[#1E354D] text-[#10243A] dark:text-white placeholder:text-[#8A96A3] focus:outline-none focus:border-[#C8A96B] focus:ring-1 focus:ring-[#C8A96B] disabled:opacity-65 disabled:cursor-not-allowed transition-colors duration-200";
+
+const labelClass =
+  "block font-nav text-xs font-semibold uppercase tracking-wider text-[#10243A] dark:text-[#C8A96B] mb-1.5";
+
+const SECTION_CONFIGS = [
+  {
+    key: "toppers",
+    title: "School Toppers Details",
+    description: "Highlight overall class toppers with percentage and photo.",
+    addLabel: "Add Topper",
+    emptyText: "No school toppers added yet.",
+    tHead: ["Name", "Heading 1", "Heading 2", "Percentage", "Photo", "Action"],
+  },
+  {
+    key: "achievers",
+    title: "Perfect 100 Achievers",
+    description: "Students who scored 100 marks in individual subjects.",
+    addLabel: "Add Achiever",
+    emptyText: "No perfect 100 achievers added yet.",
+    tHead: ["Name", "Heading 1", "Heading 2", "Percentage", "Photo", "Action"],
+  },
+  {
+    key: "ninetys",
+    title: "Students Securing 90% & Above",
+    description: "Roll numbers, student names, and aggregate percentages.",
+    addLabel: "Add Student",
+    emptyText: "No 90% & above students added yet.",
+    tHead: ["Roll No.", "Student Name", "Percentage", "Action"],
+  },
+  {
+    key: "subjectWises",
+    title: "Subject-Wise Highest Marks",
+    description: "Top scorers for each individual CBSE subject.",
+    addLabel: "Add Subject Entry",
+    emptyText: "No subject-wise entries added yet.",
+    tHead: ["Subject", "Roll No.", "Student Name", "Percentage", "Action"],
+  },
+];
+
+const getDefaultSession = () => {
+  const currentYear = new Date().getFullYear();
+  return `${currentYear - 1}-${currentYear - 2000}`;
+};
+
+const fetchIds = async (ids = [], getter) => {
+  if (!Array.isArray(ids) || ids.length === 0) return [];
+  const results = await Promise.all(
+    ids.map(async (id) => {
+      try {
+        return await getter(id);
+      } catch {
+        return null;
+      }
+    })
+  );
+  return results.filter(Boolean);
+};
+
+const CbseResultForm = ({ cbse, grade = "X", onSuccess }) => {
   const router = useRouter();
+  const listPath =
+    grade === "XII"
+      ? "/admin/dashboard/cbseResult-XII"
+      : "/admin/dashboard/cbseResult-X";
+
   const {
     register,
     handleSubmit,
-    control,
     setValue,
     reset,
     formState: { errors },
   } = useForm({
     mode: "onBlur",
-    defaultValues: { heading: "", heading2: "", heading3: "", heading4: "" },
+    defaultValues: {
+      session: getDefaultSession(),
+      heading: "",
+      heading2: "",
+      heading3: "",
+      heading4: "",
+    },
   });
+
   const [cbseData, setCbseData] = useState({
     toppers: [],
     achievers: [],
     ninetys: [],
     subjectWises: [],
   });
-  const [session, setSession] = useState(null);
+  const [session, setSession] = useState(getDefaultSession);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [modals, setModals] = useState({
     toppers: false,
     achievers: false,
@@ -43,396 +116,418 @@ const CbseResultForm = ({ cbse }) => {
     setModals((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const toggleCbseData = (key, d) => {
-    setCbseData((prev) => ({ ...prev, [key]: [...prev[key], d] }));
-  };
-
-  const handleGetData = async (data, methodFun) => {
-    let array = [];
-    for (let i = 0; i < data.length; i++) {
-      const res = await methodFun(data[i]);
-      if (res) {
-        array.push(res);
-      }
-    }
-    return array;
+  const appendEntry = (key, entry) => {
+    setCbseData((prev) => ({ ...prev, [key]: [...prev[key], entry] }));
+    toggleModal(key);
   };
 
   useEffect(() => {
-    if (cbse) {
-      handleGetData(
+    if (!cbse) {
+      const def = getDefaultSession();
+      setSession(def);
+      setValue("session", def);
+      return;
+    }
+
+    let active = true;
+    setSession(cbse.session || getDefaultSession());
+    setValue("session", cbse.session || getDefaultSession());
+    setValue("heading", cbse.heading || "");
+    setValue("heading2", cbse.heading2 || "");
+    setValue("heading3", cbse.heading3 || "");
+    setValue("heading4", cbse.heading4 || "");
+
+    Promise.all([
+      fetchIds(
         cbse.topper,
         cbseResultClassXService.getTopperById.bind(cbseResultClassXService)
-      ).then((data) => {
-        setCbseData((prev) => ({ ...prev, toppers: data }));
-      });
-      handleGetData(
+      ),
+      fetchIds(
         cbse.achiever,
         cbseResultClassXService.getAchieverById.bind(cbseResultClassXService)
-      ).then((data) => {
-        setCbseData((prev) => ({ ...prev, achievers: data }));
-      });
-      handleGetData(
+      ),
+      fetchIds(
         cbse.ninety,
         cbseResultClassXService.getNinetyById.bind(cbseResultClassXService)
-      ).then((data) => {
-        setCbseData((prev) => ({ ...prev, ninetys: data }));
-      });
-      handleGetData(
+      ),
+      fetchIds(
         cbse.subjectWise,
         cbseResultClassXService.getSubjectWiseById.bind(cbseResultClassXService)
-      ).then((data) => {
-        setCbseData((prev) => ({ ...prev, subjectWises: data }));
-      });
-      setSession(cbse.session);
-      setValue("heading", cbse.heading);
-      setValue("heading2", cbse.heading2);
-      setValue("heading3", cbse.heading3);
-      setValue("heading4", cbse.heading4);
-    } else {
-      const currentYear = new Date().getFullYear();
-      setSession(`${currentYear - 1}-${currentYear - 2000}`);
-    }
-  }, [cbse,setValue]);
-
-  const handleSchoolTopper = (data) => {
-    toggleCbseData("toppers", data);
-    toggleModal("toppers");
-  };
-
-  const handleSchoolAchiever = (data) => {
-    toggleCbseData("achievers", data);
-    toggleModal("achievers");
-  };
-
-  const handleSchoolNinety = (data) => {
-    toggleCbseData("ninetys", data);
-    toggleModal("ninetys");
-  };
-
-  const handleSubjectWise = (data) => {
-    toggleCbseData("subjectWises", data);
-    toggleModal("subjectWises");
-  };
-
-  const handleFileUpload = async (data, methodFun) => {
-    let array = [];
-    for (let i = 0; i < data.length; i++) {
-      if (data[i].photo) {
-        const response = await imageUploadService.uploadFile(data[i].photo);
-        if (response) {
-          data[i].photo = response.$id;
-        }
-      }
-      const res = await methodFun(data[i]);
-      if (res) {
-        array.push(res.$id);
-      }
-    }
-    return array;
-  };
-
-  const onSubmit = async (data) => {
-    const top = await handleFileUpload(
-      cbseData.toppers,
-      cbseResultClassXService.createTopper.bind(cbseResultClassXService)
-    );
-    const achiev = await handleFileUpload(
-      cbseData.achievers,
-      cbseResultClassXService.createAchiever.bind(cbseResultClassXService)
-    );
-    const nine = await handleFileUpload(
-      cbseData.ninetys,
-      cbseResultClassXService.createNinety.bind(cbseResultClassXService)
-    );
-    const sub = await handleFileUpload(
-      cbseData.subjectWises,
-      cbseResultClassXService.createSubjectWise.bind(cbseResultClassXService)
-    );
-    await cbseResultClassXService.createCbseResultClassX({
-      ...data,
-      session,
-      topper: top,
-      achiever: achiev,
-      ninety: nine,
-      subjectWise: sub,
+      ),
+    ]).then(([toppers, achievers, ninetys, subjectWises]) => {
+      if (!active) return;
+      setCbseData({ toppers, achievers, ninetys, subjectWises });
     });
-    toast.success("Data uploaded successfully", { position: "top-right" });
-    reset();
-    setCbseData({ toppers: [], achievers: [], ninetys: [], subjectWises: [] });
+
+    return () => {
+      active = false;
+    };
+  }, [cbse, setValue]);
+
+  const prepareEntryPayload = async (entry) => {
+    const payload = { ...entry };
+    if (payload.photo && typeof payload.photo !== "string") {
+      const uploaded = await imageUploadService.uploadFile(payload.photo);
+      if (uploaded?.$id) {
+        payload.photo = uploaded.$id;
+      }
+    }
+    return payload;
   };
 
-  const handleUpdateWithId = async (data, methodFun, tag) => {
-    for (let i = 0; i < data.length; i++) {
-      if (data[i].$id) {
-        await methodFun(data[i].$id, data[i]);
+  const persistSectionEntries = async (entries, createFn, updateFn) => {
+    const ids = [];
+    for (const entry of entries) {
+      const payload = await prepareEntryPayload(entry);
+      if (entry.$id && updateFn) {
+        await updateFn(entry.$id, payload);
+        ids.push(entry.$id);
       } else {
-        if (tag === "toppers") {
-          const top = await handleFileUpload(
-            [data[i]],
-            cbseResultClassXService.createTopper.bind(cbseResultClassXService)
-          );
-          if (top) {
-            cbseData.toppers[i].$id = top[0];
-          }
+        const created = await createFn(payload);
+        if (created?.$id) {
+          ids.push(created.$id);
         }
-        if (tag === "achiever") {
-          const achiev = await handleFileUpload(
-            [data[i]],
-            cbseResultClassXService.createAchiever.bind(cbseResultClassXService)
-          );
-          if (achiev) {
-            cbseData.achievers[i].$id = achiev[0];
-          }
-        }
-        if (tag === "ninety") {
-          const nine = await handleFileUpload(
-            [data[i]],
-            cbseResultClassXService.createNinety.bind(cbseResultClassXService)
-          );
-          if (nine) {
-            cbseData.ninetys[i].$id = nine[0];
-          }
-        }
-        if (tag === "subjectWise") {
-          const sub = await handleFileUpload(
-            [data[i]],
-            cbseResultClassXService.createSubjectWise.bind(
+      }
+    }
+    return ids;
+  };
+
+  const onSubmit = async (formData) => {
+    setIsSubmitting(true);
+    try {
+      const [topper, achiever, ninety, subjectWise] = await Promise.all([
+        persistSectionEntries(
+          cbseData.toppers,
+          cbseResultClassXService.createTopper.bind(cbseResultClassXService)
+        ),
+        persistSectionEntries(
+          cbseData.achievers,
+          cbseResultClassXService.createAchiever.bind(cbseResultClassXService)
+        ),
+        persistSectionEntries(
+          cbseData.ninetys,
+          cbseResultClassXService.createNinety.bind(cbseResultClassXService)
+        ),
+        persistSectionEntries(
+          cbseData.subjectWises,
+          cbseResultClassXService.createSubjectWise.bind(
+            cbseResultClassXService
+          )
+        ),
+      ]);
+
+      const createResultFn =
+        grade === "XII"
+          ? cbseResultClassXService.createCbseResultClassXII.bind(
               cbseResultClassXService
             )
-          );
-          if (sub) {
-            cbseData.subjectWises[i].$id = sub[0];
-          }
-        }
+          : cbseResultClassXService.createCbseResultClassX.bind(
+              cbseResultClassXService
+            );
+
+      const created = await createResultFn({
+        heading: formData.heading,
+        heading2: formData.heading2,
+        heading3: formData.heading3,
+        heading4: formData.heading4,
+        session: formData.session || session,
+        topper,
+        achiever,
+        ninety,
+        subjectWise,
+      });
+
+      toast.success("Result published successfully", { position: "top-right" });
+      reset();
+      setCbseData({
+        toppers: [],
+        achievers: [],
+        ninetys: [],
+        subjectWises: [],
+      });
+      if (onSuccess) {
+        onSuccess(created);
       }
+    } catch (error) {
+      console.error("Failed to publish CBSE result:", error);
+      toast.error("Failed to publish CBSE result", { position: "top-right" });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const onUpdate = async (data) => {
-    await handleUpdateWithId(
-      cbseData.toppers,
-      cbseResultClassXService.updateTopper.bind(cbseResultClassXService),
-      "toppers"
-    );
-    await handleUpdateWithId(
-      cbseData.achievers,
-      cbseResultClassXService.updateAchiever.bind(cbseResultClassXService),
-      "achiever"
-    );
-    await handleUpdateWithId(
-      cbseData.ninetys,
-      cbseResultClassXService.updateNinety.bind(cbseResultClassXService),
-      "ninety"
-    );
-    await handleUpdateWithId(
-      cbseData.subjectWises,
-      cbseResultClassXService.updateSubjectWise.bind(cbseResultClassXService),
-      "subjectWise"
-    );
+  const onUpdate = async (formData) => {
+    setIsSubmitting(true);
+    try {
+      const [topper, achiever, ninety, subjectWise] = await Promise.all([
+        persistSectionEntries(
+          cbseData.toppers,
+          cbseResultClassXService.createTopper.bind(cbseResultClassXService),
+          cbseResultClassXService.updateTopper.bind(cbseResultClassXService)
+        ),
+        persistSectionEntries(
+          cbseData.achievers,
+          cbseResultClassXService.createAchiever.bind(cbseResultClassXService),
+          cbseResultClassXService.updateAchiever.bind(cbseResultClassXService)
+        ),
+        persistSectionEntries(
+          cbseData.ninetys,
+          cbseResultClassXService.createNinety.bind(cbseResultClassXService),
+          cbseResultClassXService.updateNinety.bind(cbseResultClassXService)
+        ),
+        persistSectionEntries(
+          cbseData.subjectWises,
+          cbseResultClassXService.createSubjectWise.bind(
+            cbseResultClassXService
+          ),
+          cbseResultClassXService.updateSubjectWise.bind(
+            cbseResultClassXService
+          )
+        ),
+      ]);
 
-    // only get toppers,achievers,subjectWises,ninetys $id in array
-    const getDataId = Object.keys(cbseData).reduce((result, key) => {
-      result[key] = cbseData[key].map((item) => item.$id);
-      return result;
-    }, {});
+      const updateResultFn =
+        grade === "XII"
+          ? cbseResultClassXService.updateCbseResultClassXII.bind(
+              cbseResultClassXService
+            )
+          : cbseResultClassXService.updateCbseResultClassX.bind(
+              cbseResultClassXService
+            );
 
-    // remove s form toppers,achievers...
-    const removeLasts = Object.fromEntries(
-      Object.entries(getDataId).map(([key, value]) => [
-        key.endsWith("s") ? key.slice(0, -1) : key,
-        value,
-      ])
-    );
+      await updateResultFn(cbse.$id, {
+        heading: formData.heading,
+        heading2: formData.heading2,
+        heading3: formData.heading3,
+        heading4: formData.heading4,
+        topper,
+        achiever,
+        ninety,
+        subjectWise,
+      });
 
-    await cbseResultClassXService.updateCbseResultClassX(cbse.$id, {
-      ...data,
-      ...removeLasts,
-    });
-    router.push("/admin/dashboard/cbseResult-X");
-    toast.success("Data uploaded successfully", { position: "top-right" });
+      toast.success("Result updated successfully", { position: "top-right" });
+      startRouteProgress();
+      router.push(listPath);
+    } catch (error) {
+      console.error("Failed to update CBSE result:", error);
+      toast.error("Failed to update CBSE result", { position: "top-right" });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleDelete = (data, tag) => {
+  const handleDelete = (item, tag) => {
     setCbseData((prev) => ({
       ...prev,
-      [tag]: prev[tag].filter((item) => item !== data),
+      [tag]: prev[tag].filter((entry) => entry !== item),
     }));
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <Input
-        id="session"
-        label="Session"
-        errors={errors}
-        register={register}
-        defaultValue={session}
-        disabled={true}
-        classname={"flex flex-col gap-8 mb-4 px-4"}
-      />
-      <Input
-        id="heading"
-        label="Heading1"
-        errors={errors}
-        register={register}
-        required
-        classname={"flex flex-col gap-8 mb-4 px-4"}
-      />
-      <Input
-        id="heading2"
-        label="Heading2"
-        errors={errors}
-        register={register}
-        classname={"flex flex-col gap-8 mb-4 px-4"}
-      />
-      <Input
-        id="heading3"
-        label="Heading3"
-        errors={errors}
-        register={register}
-        classname={"flex flex-col gap-8 mb-4 px-4"}
-      />
-      <Input
-        id="heading4"
-        label="Heading4"
-        errors={errors}
-        register={register}
-        classname={"flex flex-col gap-8 mb-4 px-4"}
-      />
+    <div className="space-y-6">
       <SchoolToppersModal
         toggle={modals.toppers}
         setToggle={toggleModal}
-        schoolTopper={handleSchoolTopper}
+        schoolTopper={(entry) => appendEntry("toppers", entry)}
       />
-      <div className="flex flex-row gap-2">
-        <h1>School Toppers Details</h1>
-        <Button
-          label="Add"
-          small
-          classname={`w-auto p-4`}
-          type="button"
-          onClick={() => toggleModal("toppers")}
-        />
-      </div>
-      {cbseData.toppers.length !== 0 && (
-        <Table
-          tHead={[
-            "Name",
-            "Heading1",
-            "Heading2",
-            "Percentage",
-            "Photo",
-            "Delete",
-          ]}
-          tData={cbseData.toppers}
-          tag={"toppers"}
-          handleDelete={handleDelete}
-        />
-      )}
       <SchoolAchieversModal
         toggle={modals.achievers}
         setToggle={toggleModal}
-        schoolAchiever={handleSchoolAchiever}
+        schoolAchiever={(entry) => appendEntry("achievers", entry)}
       />
-      <div className="flex flex-row gap-2">
-        <h1>Perfect 100 Achievers Details</h1>
-        <Button
-          label="Add"
-          small
-          classname={`w-auto p-4`}
-          type="button"
-          onClick={() => toggleModal("achievers")}
-        />
-      </div>
-      {cbseData.achievers.length !== 0 && (
-        <Table
-          tHead={[
-            "Name",
-            "Heading1",
-            "Heading2",
-            "Percentage",
-            "Photo",
-            "Delete",
-          ]}
-          tData={cbseData.achievers}
-          tag={"achievers"}
-          handleDelete={handleDelete}
-        />
-      )}
       <SchoolNinetyModal
         toggle={modals.ninetys}
         setToggle={toggleModal}
-        ninety={handleSchoolNinety}
+        ninety={(entry) => appendEntry("ninetys", entry)}
       />
-      <div className="flex flex-row gap-2">
-        <h1>Student Securing 90% and above Details</h1>
-        <Button
-          label="Add"
-          small
-          classname={`w-auto p-4`}
-          type="button"
-          onClick={() => toggleModal("ninetys")}
-        />
-      </div>
-      {cbseData.ninetys.length !== 0 && (
-        <Table
-          tHead={["Roll no.", "Student Name", "Percentage", "Delete"]}
-          tData={cbseData.ninetys}
-          tag={"ninetys"}
-          handleDelete={handleDelete}
-        />
-      )}
       <SchoolSubjectWiseModal
         toggle={modals.subjectWises}
         setToggle={toggleModal}
-        subject={handleSubjectWise}
+        subject={(entry) => appendEntry("subjectWises", entry)}
       />
-      <div className="flex flex-row gap-2">
-        <h1>Highest Marks Subject Wise Details</h1>
-        <Button
-          label="Add"
-          small
-          classname={`w-auto p-4`}
-          type="button"
-          onClick={() => toggleModal("subjectWises")}
-        />
+
+      {/* Result Metadata Fields */}
+      <div className="rounded-[10px] bg-[#F7F4EC]/60 dark:bg-[#0B1C2B]/70 border border-[#E5E0D5] dark:border-[#1E354D] p-5 space-y-4">
+        <div>
+          <h3 className="font-serif text-base font-bold text-[#10243A] dark:text-white">
+            Result Overview &amp; Headings
+          </h3>
+          <p className="text-xs text-[#687887] dark:text-[#94A3B8]">
+            Set the academic session and section headings displayed on the
+            public Class {grade} results page.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label htmlFor="session" className={labelClass}>
+              Academic Session
+            </label>
+            <input
+              id="session"
+              type="text"
+              disabled={Boolean(cbse)}
+              placeholder="e.g. 2024-25"
+              {...register("session", {
+                required: "Session is required",
+              })}
+              className={inputClass}
+            />
+            {errors.session && (
+              <p className="text-rose-600 dark:text-rose-400 text-xs mt-1 font-medium">
+                {errors.session.message}
+              </p>
+            )}
+          </div>
+
+          <div className="sm:col-span-1 lg:col-span-2">
+            <label htmlFor="heading" className={labelClass}>
+              Main Heading
+            </label>
+            <input
+              id="heading"
+              type="text"
+              placeholder={`e.g. Class ${grade} CBSE Result ${session}`}
+              {...register("heading", {
+                required: "Main heading is required",
+              })}
+              className={inputClass}
+            />
+            {errors.heading && (
+              <p className="text-rose-600 dark:text-rose-400 text-xs mt-1 font-medium">
+                {errors.heading.message}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="heading2" className={labelClass}>
+              Heading 2
+            </label>
+            <input
+              id="heading2"
+              type="text"
+              placeholder="Optional sub-heading"
+              {...register("heading2")}
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="heading3" className={labelClass}>
+              Heading 3
+            </label>
+            <input
+              id="heading3"
+              type="text"
+              placeholder="Optional sub-heading"
+              {...register("heading3")}
+              className={inputClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="heading4" className={labelClass}>
+              Heading 4
+            </label>
+            <input
+              id="heading4"
+              type="text"
+              placeholder="Optional sub-heading"
+              {...register("heading4")}
+              className={inputClass}
+            />
+          </div>
+        </div>
       </div>
-      {cbseData.subjectWises.length !== 0 && (
-        <Table
-          tHead={[
-            "Subject",
-            "Roll no.",
-            "Student Name",
-            "Percentage",
-            "Delete",
-          ]}
-          tData={cbseData.subjectWises}
-          tag={"subjectWises"}
-          handleDelete={handleDelete}
-        />
-      )}
-      <div className="flex gap-6">
+
+      {/* Category Entry Sections */}
+      <div className="space-y-4">
+        {SECTION_CONFIGS.map((section) => {
+          const rows = cbseData[section.key] || [];
+          return (
+            <div
+              key={section.key}
+              className="rounded-[10px] border border-[#E5E0D5] dark:border-[#1E354D] bg-white dark:bg-[#10243A] overflow-hidden"
+            >
+              <div className="px-5 py-3.5 bg-[#F7F4EC]/70 dark:bg-[#0B1C2B]/70 border-b border-[#E5E0D5] dark:border-[#1E354D] flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2.5">
+                    <h3 className="font-serif text-base font-bold text-[#10243A] dark:text-white">
+                      {section.title}
+                    </h3>
+                    <span className="px-2.5 py-0.5 rounded-full bg-white dark:bg-[#10243A] border border-[#E5E0D5] dark:border-[#1E354D] font-nav text-[11px] font-semibold text-[#10243A] dark:text-[#C8A96B]">
+                      {rows.length} {rows.length === 1 ? "Entry" : "Entries"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#687887] dark:text-[#94A3B8]">
+                    {section.description}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => toggleModal(section.key)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[8px] bg-white dark:bg-[#10243A] border border-[#C8A96B] text-[#10243A] dark:text-[#C8A96B] hover:bg-[#C8A96B] hover:text-[#10243A] font-nav text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <PlusIcon className="w-3.5 h-3.5" />
+                  <span>{section.addLabel}</span>
+                </button>
+              </div>
+
+              <div className="p-4">
+                {rows.length > 0 ? (
+                  <Table
+                    tHead={section.tHead}
+                    tData={rows}
+                    tag={section.key}
+                    handleDelete={handleDelete}
+                  />
+                ) : (
+                  <p className="text-xs text-[#687887] dark:text-[#94A3B8] py-2 text-center">
+                    {section.emptyText}
+                  </p>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Submit / Cancel Footer */}
+      <div className="pt-2 flex flex-wrap items-center gap-3">
         {cbse ? (
-          <Button
-            label="Update"
-            className="mt-4"
-            onClick={handleSubmit(onUpdate)}
-          />
+          <>
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={handleSubmit(onUpdate)}
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-[8px] bg-[#10243A] dark:bg-[#C8A96B] text-[#C8A96B] dark:text-[#10243A] border border-[#C8A96B]/60 hover:opacity-90 font-nav text-xs sm:text-sm font-semibold transition-opacity disabled:opacity-60 cursor-pointer"
+            >
+              {isSubmitting ? "Updating Result..." : "Update Result"}
+            </button>
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => {
+                startRouteProgress();
+                router.push(listPath);
+              }}
+              className="inline-flex items-center justify-center px-5 py-2.5 rounded-[8px] bg-[#F7F4EC] dark:bg-[#0B1C2B] border border-[#E5E0D5] dark:border-[#1E354D] text-[#10243A] dark:text-white hover:border-[#C8A96B] font-nav text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+            >
+              Cancel
+            </button>
+          </>
         ) : (
-          <Button
-            label="Submit"
-            type="submit"
-            className="mt-4"
+          <button
+            type="button"
+            disabled={isSubmitting}
             onClick={handleSubmit(onSubmit)}
-          />
-        )}
-        {cbse && (
-          <Button
-            label="Cancel"
-            className="mt-4"
-            onClick={() => router.push(`/admin/dashboard/cbseResult-X`)}
-          />
+            className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-[8px] bg-[#10243A] dark:bg-[#C8A96B] text-[#C8A96B] dark:text-[#10243A] border border-[#C8A96B]/60 hover:opacity-90 font-nav text-xs sm:text-sm font-semibold transition-opacity disabled:opacity-60 cursor-pointer"
+          >
+            {isSubmitting ? "Publishing Result..." : "Publish Result"}
+          </button>
         )}
       </div>
     </div>

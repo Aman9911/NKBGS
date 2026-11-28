@@ -1,88 +1,152 @@
+"use client";
 import clubService from "@/appwrite/appwriteClub";
 import sportService from "@/appwrite/appwriteSport";
 import pdfUploadService from "@/appwrite/pdfUploadService";
-import React from "react";
-import { MdDelete } from "react-icons/md";
+import {
+  ArrowTopRightOnSquareIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline";
+import React, { useState } from "react";
+import toast from "react-hot-toast";
 
-const SportsTable = ({ info, setInfo }) => {
-  const handleFilePreview = async (id) => {
+const SportsTable = ({ info = [], setInfo }) => {
+  const [openingKey, setOpeningKey] = useState(null);
+  const [deletingKey, setDeletingKey] = useState(null);
+
+  if (!info || info.length === 0) return null;
+
+  const handleFilePreview = async (details, rowKey) => {
+    if (!details) {
+      toast.error("No PDF attached", { position: "top-right" });
+      return;
+    }
+    if (details instanceof File) {
+      const localUrl = URL.createObjectURL(details);
+      window.open(localUrl);
+      return;
+    }
+
+    setOpeningKey(rowKey);
     try {
-      const fileDownload = await pdfUploadService.getFileDownload(id);
+      const fileDownload = await pdfUploadService.getFileDownload(details);
       const blob = await fetch(fileDownload.href).then((res) => res.blob());
       const url = URL.createObjectURL(blob);
       if (url) {
         window.open(url);
       }
     } catch (error) {
-      throw new Error("Sorry there is some issue in network", error);
+      console.error("Failed to preview PDF:", error);
+      toast.error("Unable to open PDF", { position: "top-right" });
+    } finally {
+      setOpeningKey(null);
     }
   };
+
   const formatDate = (isoDate) => {
-    const formattedDate = new Date(isoDate).toLocaleDateString("en-US", {
+    if (!isoDate) return "—";
+    const parsed = new Date(isoDate);
+    if (Number.isNaN(parsed.getTime())) return isoDate;
+    return parsed.toLocaleDateString("en-IN", {
       year: "numeric",
-      month: "long",
+      month: "short",
       day: "2-digit",
     });
-    return formattedDate;
   };
-  const handleDelete = async (data) => {
-    const res = data.competitionName
-      ? await sportService.deleteSportDetail(data.$id)
-      : await clubService.deleteClubDetail(data.$id);
-    const imgRes = await pdfUploadService.deleteFile(data.details);
-    if (res && imgRes) {
-      setInfo(
-        info.filter((fil) => fil.$id !== data.$id || fil.date !== data.date)
+
+  const handleDelete = async (item, index) => {
+    const rowKey = item.$id || `${item.date}-${index}`;
+    setDeletingKey(rowKey);
+    try {
+      if (item.$id) {
+        if (item.competitionName) {
+          await sportService.deleteSportDetail(item.$id);
+        } else {
+          await clubService.deleteClubDetail(item.$id);
+        }
+        if (item.details && typeof item.details === "string") {
+          pdfUploadService.deleteFile(item.details).catch(() => {});
+        }
+      }
+
+      setInfo((prev) =>
+        prev.filter((entry, idx) =>
+          item.$id ? entry.$id !== item.$id : idx !== index
+        )
       );
+      toast.success("Event removed", { position: "top-right" });
+    } catch (error) {
+      console.error("Failed to remove entry:", error);
+      toast.error("Failed to remove entry", { position: "top-right" });
+    } finally {
+      setDeletingKey(null);
     }
   };
+
   return (
-    <table className="min-w-full text-xs md:text-base my-8">
-      <thead className="rounded-t-lg md:text-lg">
-        <tr className="text-right border-b border-opacity-30 border-gray-800">
-          <th title="Ranking" className="text-center ">
-            Date
-          </th>
-          <th title="Ranking" className="text-center ">
-            {info[0].competitionName ? "Name of the Competition" : "Event Name"}
-          </th>
-          <th title="Ranking" className="text-center ">
-            View Details
-          </th>
-          {setInfo && (
-            <th title="Ranking" className="text-center ">
-              Delete
+    <div className="overflow-x-auto rounded-[12px] border border-[#E5E0D5] dark:border-[#1E354D] bg-white dark:bg-[#10243A] shadow-[0_4px_16px_rgba(16,36,58,0.04)]">
+      <table className="min-w-full text-xs sm:text-sm">
+        <thead className="bg-[#10243A] dark:bg-[#0B1C2B] text-[#C8A96B] font-nav text-xs uppercase tracking-wider">
+          <tr className="border-b border-[#C8A96B]/40">
+            <th className="text-left px-5 py-3.5 font-semibold">Date</th>
+            <th className="text-left px-5 py-3.5 font-semibold">
+              {info[0]?.competitionName
+                ? "Name of the Competition"
+                : "Event Name"}
             </th>
-          )}
-        </tr>
-      </thead>
-      <tbody>
-        {info?.map((item) => (
-          <tr
-            key={item.date}
-            className="text-center border-b border-opacity-30 border-gray-800 hover:bg-slate-400/50"
-          >
-            <td className="px-2 py-2 text-center ">{formatDate(item.date)}</td>
-            <td className="px-2 py-2 text-center ">
-              {item.competitionName || item.eventName}
-            </td>
-            <td
-              className="px-2 py-2 text-center text-blue-600 hover:cursor-pointer hover:text-blue-800 "
-              onClick={() => handleFilePreview(item.details)}
-            >
-              Click to view Details
-            </td>
+            <th className="text-right px-5 py-3.5 font-semibold">Details</th>
             {setInfo && (
-              <td className="px-2 py-2 text-center ">
-                <p className="inline-block ml-3 hover:cursor-pointer text-lg ">
-                  <MdDelete onClick={() => handleDelete(item)} />
-                </p>
-              </td>
+              <th className="text-right px-5 py-3.5 font-semibold">Action</th>
             )}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody className="divide-y divide-[#E5E0D5] dark:divide-[#1E354D]">
+          {info.map((item, index) => {
+            const rowKey = item.$id || `${item.date}-${index}`;
+            const isOpening = openingKey === rowKey;
+            const isDeleting = deletingKey === rowKey;
+
+            return (
+              <tr
+                key={rowKey}
+                className="text-[#263445] dark:text-[#E5E0D5] hover:bg-[#F7F4EC]/70 dark:hover:bg-[#0B1C2B]/70 transition-colors"
+              >
+                <td className="px-5 py-3.5 whitespace-nowrap font-medium">
+                  {formatDate(item.date)}
+                </td>
+                <td className="px-5 py-3.5 font-semibold text-[#10243A] dark:text-white">
+                  {item.competitionName || item.eventName}
+                </td>
+                <td className="px-5 py-3.5 text-right">
+                  <button
+                    type="button"
+                    disabled={isOpening}
+                    onClick={() => handleFilePreview(item.details, rowKey)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] bg-[#F7F4EC] dark:bg-[#0B1C2B] border border-[#E5E0D5] dark:border-[#1E354D] hover:border-[#C8A96B] font-nav text-xs font-semibold text-[#10243A] dark:text-[#C8A96B] transition-colors disabled:opacity-60 cursor-pointer"
+                  >
+                    <span>{isOpening ? "Opening..." : "View PDF"}</span>
+                    <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5 text-[#C8A96B]" />
+                  </button>
+                </td>
+                {setInfo && (
+                  <td className="px-5 py-3.5 text-right">
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      aria-label={`Delete ${item.competitionName || item.eventName}`}
+                      onClick={() => handleDelete(item, index)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[7px] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white hover:border-rose-600 font-nav text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+                    >
+                      <TrashIcon className="w-3.5 h-3.5" />
+                      <span>{isDeleting ? "Removing..." : "Remove"}</span>
+                    </button>
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 };
 

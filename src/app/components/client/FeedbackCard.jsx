@@ -1,31 +1,55 @@
-import { memo } from 'react'
+import Image from "next/image";
+import { memo } from "react";
 
-const FeedbackCard = ({name,clas,img,feedback}) => {
+const FeedbackCard = ({ name, clas, img, feedback }) => {
   return (
-    <section className="lg:my-6 my-2 aos-init" data-aos="zoom-in">
-	 <div className="container  flex flex-col items-center justify-center mx-auto lg:flex-row lg:flex-wrap lg:justify-evenly lg:px-10">
-		<div className="flex flex-col max-w-sm mx-4 my-6 shadow-lg hover:scale-105">
-			<div className="px-4 py-12 rounded-t-lg sm:px-8 md:px-12 bg-gray-900 text-white">
-				<p className="relative px-6 py-1 text-lg italic text-center">
-					<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="currentColor" className="w-8 h-8 text-indigo-500">
-						<path d="M232,246.857V16H16V416H54.4ZM48,48H200V233.143L48,377.905Z"></path>
-						<path d="M280,416h38.4L496,246.857V16H280ZM312,48H464V233.143L312,377.905Z"></path>
-					</svg>{feedback}
-					<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="currentColor" className="absolute right-0 w-8 h-8 text-indigo-500">
-						<path d="M280,185.143V416H496V16H457.6ZM464,384H312V198.857L464,54.1Z"></path>
-						<path d="M232,16H193.6L16,185.143V416H232ZM200,384H48V198.857L200,54.1Z"></path>
-					</svg>
-				</p>
-			</div>
-			<div className="flex flex-col items-center justify-center p-8 rounded-b-lg bg-indigo-500">
-				<img src={img} alt={name} className="w-16 h-16 mb-2 -mt-16 bg-center bg-cover rounded-full " />
-				<p className="text-xl font-semibold leading-tight">{name}</p>
-				<p className="text-sm uppercase">{clas}</p>
-			</div>
-		</div>
-	</div>
- </section>
-  )
-}
+    <article
+      className="h-full flex flex-col justify-between rounded-[12px] bg-white dark:bg-[#10243A] border border-[#E5E0D5] dark:border-[#1E354D] shadow-[0_6px_24px_rgba(16,36,58,0.06)] p-6 sm:p-7 text-left transition-all duration-[250ms] hover:border-[#C8A96B]"
+      data-aos="fade-up"
+    >
+      <div>
+        <div className="flex items-center justify-between mb-4">
+          <span className="inline-flex items-center justify-center w-10 h-10 rounded-[10px] bg-[#F7F4EC] dark:bg-[#0B1C2B] border border-[#E5E0D5] dark:border-[#C8A96B]/30 text-[#C8A96B]">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              className="w-5 h-5"
+            >
+              <path d="M9.983 3v7.391c0 5.704-3.731 9.57-8.983 10.609l-.995-2.151c2.432-.917 3.995-3.638 3.995-5.849h-4v-10h9.983zm14.017 0v7.391c0 5.704-3.748 9.571-9 10.609l-.996-2.151c2.433-.917 3.996-3.638 3.996-5.849h-3.983v-10h9.983z" />
+            </svg>
+          </span>
+          <div className="flex items-center gap-0.5 text-[#C8A96B] text-sm tracking-widest">
+            {"★★★★★"}
+          </div>
+        </div>
 
-export default memo(FeedbackCard)
+        <p className="text-sm sm:text-base text-[#263445] dark:text-[#E5E0D5] leading-[1.75]">
+          &ldquo;{feedback}&rdquo;
+        </p>
+      </div>
+
+      <div className="mt-6 pt-5 border-t border-[#E5E0D5] dark:border-[#1E354D] flex items-center gap-3.5">
+        <div className="relative w-12 h-12 rounded-full overflow-hidden border-2 border-[#C8A96B]/70 shrink-0 bg-[#F7F4EC] dark:bg-[#0B1C2B]">
+          <Image
+            src={img}
+            alt={name}
+            fill
+            sizes="48px"
+            className="object-cover"
+          />
+        </div>
+        <div className="min-w-0">
+          <h3 className="font-serif text-base font-semibold text-[#10243A] dark:text-white truncate">
+            {name}
+          </h3>
+          <p className="font-nav text-xs font-semibold text-[#C8A96B] uppercase tracking-wider mt-0.5">
+            Class {clas}
+          </p>
+        </div>
+      </div>
+    </article>
+  );
+};
+
+export default memo(FeedbackCard);

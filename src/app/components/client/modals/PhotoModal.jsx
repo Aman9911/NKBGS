@@ -9,11 +9,15 @@ const PhotoModal = ({ toggle, setToggle, clickData }) => {
     setToggle(false);
   };
 
+  const photoCount = clickData?.link?.length || 0;
+
   const bodyContent = (
     <ImageSlider
-      images={clickData?.link.map(
-        (img) => imageUploadService.getPreview(img).href
-      )}
+      images={
+        clickData?.link?.map(
+          (img) => imageUploadService.getPreview(img).href
+        ) || []
+      }
       isAutoplayEnabled={false}
     />
   );
@@ -23,8 +27,14 @@ const PhotoModal = ({ toggle, setToggle, clickData }) => {
       disabled={false}
       isOpen={toggle}
       onClose={onClose}
+      title={clickData?.title || "Photo Album"}
+      subtitle={
+        photoCount > 0
+          ? `${photoCount} ${photoCount === 1 ? "Photo" : "Photos"}`
+          : undefined
+      }
       body={bodyContent}
-      classname="md:w-[60%]"
+      classname="max-w-5xl"
     />
   );
 };

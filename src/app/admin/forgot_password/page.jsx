@@ -1,13 +1,15 @@
 "use client";
-import React, { useState } from "react";
-import Container from "@/app/components/Container";
-import Image from "next/image";
-import logo from "../../../../public/logo.png";
-import { useForm } from "react-hook-form";
+import AdminAuthShell, {
+  ADMIN_INPUT_CLASS,
+  ADMIN_LABEL_CLASS,
+  ADMIN_SUBMIT_BUTTON_CLASS,
+} from "@/app/components/AdminAuthShell";
 import authService from "@/appwrite/auth";
-import toast from "react-hot-toast";
+import { ArrowRightIcon, EnvelopeIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
-import conf from "@/conf/conf";
+import React, { useState } from "react";
+import { useForm } from "react-hook-form";
+import toast from "react-hot-toast";
 
 const ForgotPassword = () => {
   const [isDisabled, setIsDisabled] = useState(false);
@@ -19,8 +21,9 @@ const ForgotPassword = () => {
   } = useForm();
 
   const handleForm = async (data) => {
+    if (!data.email) return;
     setIsDisabled(true);
-    if (data.email) {
+    try {
       const response = await authService.sendRecoveryEmail(data.email);
       if (response) {
         toast.success("Recovery email sent", { position: "top-right" });
@@ -28,82 +31,80 @@ const ForgotPassword = () => {
         toast.error("Email not found", { position: "top-right" });
       }
       reset();
+    } catch {
+      toast.error("Unable to send recovery email. Please try again.", {
+        position: "top-right",
+      });
+    } finally {
       setIsDisabled(false);
     }
   };
 
   return (
-    <Container>
-      <main className="w-full max-w-md mx-auto p-6 h-screen">
-        <div className="sm:mx-auto sm:w-full sm:max-w-sm">
-          <Image
-            className="mx-auto h-18 w-auto"
-            src={logo}
-            alt="logo"
-            width={2500}
-            height={2500}
-          />
-        </div>
-        <div className="mt-2 bg-white  rounded-xl shadow-lg border-2 border-indigo-300">
-          <div className="p-4 sm:p-7">
-            <div className="text-center">
-              <h1 className="block text-2xl font-bold text-gray-800">
-                Forgot password?
-              </h1>
-              <p className="mt-2 text-sm text-gray-600">
-                Remember your password?
-                <Link
-                  className="text-blue-600 decoration-2 hover:underline font-medium"
-                  href="/admin/login"
-                >
-                  Login here
-                </Link>
-              </p>
-            </div>
-            <div className="mt-5">
-              <form onSubmit={handleSubmit(handleForm)}>
-                <div className="grid gap-y-4">
-                  <div>
-                    <label
-                      htmlFor="email"
-                      className="block text-sm font-bold ml-1 mb-2"
-                    >
-                      Email address
-                    </label>
-                    <div className="relative">
-                      <input
-                        id="email"
-                        {...register("email", {
-                          required: "Please enter email",
-                          pattern: {
-                            value: /\b[\w\.-]+@[\w\.-]+\.\w{2,4}\b/gi,
-                            message: "Email not valid",
-                          },
-                        })}
-                        className={`${
-                          errors.email && "focus:ring-red-500"
-                        } block w-full rounded-md border-0 py-1.5 px-1 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6`}
-                      />
-                      {errors.email && (
-                        <p className="text-red-500">{errors.email.message}</p>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="submit"
-                    className={`${
-                      isDisabled && "cursor-not-allowed opacity-70"
-                    } flex w-full justify-center rounded-md bg-indigo-600 px-4 py-3 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600`}
-                  >
-                    Reset password
-                  </button>
-                </div>
-              </form>
-            </div>
+    <AdminAuthShell
+      asideTitle="Account Recovery"
+      asideDescription="Enter the email address associated with your NKBGS administrator account to receive a secure password reset link."
+      eyebrow="Password Recovery"
+      title="Forgot your password?"
+      subtitle="We will send recovery instructions directly to your registered email."
+      backHref="/admin/login"
+      backLabel="Back to Admin Login"
+    >
+      <form className="space-y-5" onSubmit={handleSubmit(handleForm)}>
+        <div>
+          <label htmlFor="email" className={`${ADMIN_LABEL_CLASS} mb-2`}>
+            Email Address
+          </label>
+          <div className="relative">
+            <EnvelopeIcon className="w-4 h-4 text-[#8A96A3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="admin@nkbgs.edu.in"
+              {...register("email", {
+                required: "Please enter your email address",
+                pattern: {
+                  value: /\b[\w\.-]+@[\w\.-]+\.\w{2,4}\b/gi,
+                  message: "Please enter a valid email address",
+                },
+              })}
+              className={ADMIN_INPUT_CLASS}
+            />
           </div>
+          {errors.email && (
+            <p className="text-red-600 dark:text-red-400 text-xs mt-1.5 font-medium">
+              {errors.email.message}
+            </p>
+          )}
         </div>
-      </main>
-    </Container>
+
+        <div className="pt-1">
+          <button
+            type="submit"
+            disabled={isDisabled}
+            className={ADMIN_SUBMIT_BUTTON_CLASS}
+          >
+            <span>
+              {isDisabled ? "Sending recovery link..." : "Send Reset Link"}
+            </span>
+            {!isDisabled && <ArrowRightIcon className="w-4 h-4" />}
+          </button>
+        </div>
+
+        <div className="pt-4 border-t border-[#E5E0D5] dark:border-[#1E354D] text-center">
+          <p className="text-sm text-[#687887] dark:text-[#CBD5E1]">
+            Remember your password?{" "}
+            <Link
+              href="/admin/login"
+              className="font-nav font-semibold text-[#10243A] dark:text-[#C8A96B] hover:text-[#B59454] hover:underline"
+            >
+              Login here
+            </Link>
+          </p>
+        </div>
+      </form>
+    </AdminAuthShell>
   );
 };
 

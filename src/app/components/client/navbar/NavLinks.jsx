@@ -1,8 +1,9 @@
 "use client";
 import infrastructureService from "@/appwrite/appwriteInfrastructure";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import React, { memo, useEffect, useState } from "react";
-import { IoChevronDown, IoChevronUp } from "react-icons/io5";
+import { IoChevronDown, IoChevronForward } from "react-icons/io5";
 
 const links = [
   {
@@ -256,191 +257,249 @@ const links = [
   },
 ];
 
-const NavLinks = ({ open, setOpen }) => {
+const NavLinks = ({ mode = "desktop", setOpen }) => {
   const [heading, setHeading] = useState("");
   const [subHeading, setSubHeading] = useState("");
   const [infra, setInfra] = useState([]);
+  const pathname = usePathname();
 
   useEffect(() => {
-    infrastructureService.getInfrastructure().then((data) => {
-      if (data) {
-        const change = data.documents.map(({ title, ...rest }) => ({
-          name: title,
-          ...rest,
-        }));
-        const finalData = change.map((data) => ({
-          ...data,
-          link: `/infrastructure/${data.name.split(" ").join("_")}`,
-        }));
-        setInfra(finalData);
-      }
-    });
+    infrastructureService
+      .getInfrastructure()
+      .then((data) => {
+        if (data?.documents?.length) {
+          const finalData = data.documents.map(({ title, ...rest }) => ({
+            name: title,
+            ...rest,
+            link: `/infrastructure/${title.split(" ").join("_")}`,
+          }));
+          setInfra(finalData);
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to load infrastructure nav items:", error);
+      });
   }, []);
+
+  const getNestedItems = (sublinkItem) => {
+    if (sublinkItem.Head === "Infrastructure" && infra.length > 0) {
+      return infra;
+    }
+    return sublinkItem.sublink;
+  };
+
+  const isGroupActive = (link) =>
+    link.sublinks.some((s) => {
+      if (s.link && s.link !== "/" && pathname.startsWith(s.link)) return true;
+      return s.sublink?.some(
+        (nested) => nested.link && nested.link !== "/" && pathname.startsWith(nested.link)
+      );
+    });
+
+  if (mode === "mobile") {
+    return (
+      <>
+        {links.map((link) => {
+          const isHeadingOpen = heading === link.name;
+          const activeGroup = isGroupActive(link);
+          return (
+            <li key={link.name} className="rounded-[8px] overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setHeading(isHeadingOpen ? "" : link.name)}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-[8px] text-sm font-semibold transition-colors ${
+                  isHeadingOpen || activeGroup
+                    ? "bg-[#193452] text-[#C8A96B]"
+                    : "text-white hover:bg-[#193452]/60 hover:text-[#C8A96B]"
+                }`}
+              >
+                <span>{link.name}</span>
+                {link.submenu && (
+                  <IoChevronDown
+                    className={`w-4 h-4 transition-transform duration-200 ${
+                      isHeadingOpen ? "rotate-180 text-[#C8A96B]" : "text-[#8A96A3]"
+                    }`}
+                  />
+                )}
+              </button>
+
+              {link.submenu && isHeadingOpen && (
+                <ul className="mt-1 ml-3 pl-3 border-l border-[#C8A96B]/40 space-y-0.5 py-1">
+                  {link.sublinks.map((slinks) => {
+                    const isSubOpen = subHeading === slinks.Head;
+                    const nestedItems = getNestedItems(slinks);
+
+                    return (
+                      <li key={slinks.Head}>
+                        {slinks.submenu ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSubHeading(isSubOpen ? "" : slinks.Head)
+                              }
+                              className="w-full flex items-center justify-between px-3 py-2 rounded-[8px] text-sm font-medium text-[#E5E0D5] hover:bg-[#193452]/70 hover:text-[#C8A96B] transition-colors"
+                            >
+                              <span>{slinks.Head}</span>
+                              <IoChevronDown
+                                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                                  isSubOpen ? "rotate-180 text-[#C8A96B]" : "text-[#8A96A3]"
+                                }`}
+                              />
+                            </button>
+                            {isSubOpen && (
+                              <ul className="mt-1 ml-3 pl-3 border-l border-[#C8A96B]/30 space-y-0.5 py-1">
+                                {nestedItems.map((slink, idx) => (
+                                  <li key={`${slink.link}-${idx}`}>
+                                    <Link
+                                      href={slink.link}
+                                      onClick={() => setOpen?.(false)}
+                                      className="block px-3 py-1.5 rounded-[8px] text-xs font-medium text-[#E5E0D5]/85 hover:text-[#C8A96B] transition-colors"
+                                    >
+                                      {slink.name}
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </>
+                        ) : (
+                          <Link
+                            href={slinks.link}
+                            onClick={() => setOpen?.(false)}
+                            className={`block px-3 py-2 rounded-[8px] text-sm font-medium transition-colors ${
+                              pathname === slinks.link
+                                ? "text-[#C8A96B]"
+                                : "text-[#E5E0D5] hover:text-[#C8A96B]"
+                            }`}
+                          >
+                            {slinks.Head}
+                          </Link>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </>
+    );
+  }
 
   return (
     <>
-      {links.map((link, index) => (
-        <div key={index}>
-          <div className="px-2 text-left lg:cursor-pointer group/menu ">
-            <h1
-              className="flex font-semibold cursor-pointer justify-between items-center group/menu pr-5 lg:pr-1 py-4 "
-              onClick={() => {
-                heading !== link.name ? setHeading(link.name) : setHeading("");
-              }}
+      {links.map((link) => {
+        const isWideMenu = link.sublinks.length > 8;
+        const alignRight =
+          link.name === "Faculty" || link.name === "Beyond Curriculum";
+        const activeGroup = isGroupActive(link);
+
+        return (
+          <li key={link.name} className="relative group/menu">
+            <button
+              type="button"
+              className={`relative flex items-center gap-1 px-2.5 xl:px-3 py-2 text-sm font-medium transition-colors duration-[250ms] whitespace-nowrap ${
+                activeGroup
+                  ? "text-[#C8A96B]"
+                  : "text-white/90 hover:text-[#C8A96B]"
+              }`}
             >
-              {link.name}
-              {link.submenu ? (
-                <>
-                  <span className="lg:hidden inline text-xl">
-                    {heading === link.name ? (
-                      <IoChevronUp />
-                    ) : (
-                      <IoChevronDown />
-                    )}
-                  </span>
-                  <span className="lg:text-xl lg:mt-1 lg:ml-2 lg:block hidden group-hover:rotate-180 group-hover:mb-2">
-                    <IoChevronDown />
-                  </span>
-                </>
-              ) : (
-                ""
+              <span>{link.name}</span>
+              {link.submenu && (
+                <IoChevronDown className="w-3.5 h-3.5 text-[#C8A96B]/80 transition-transform duration-200 group-hover/menu:rotate-180" />
               )}
-            </h1>
+              {activeGroup && (
+                <span className="absolute inset-x-2.5 -bottom-0.5 h-[2px] bg-[#C8A96B]" />
+              )}
+            </button>
+
             {link.submenu && (
-              <div>
-                <div className="absolute top-12 hidden group-hover/menu:lg:block hover:lg:block ">
-                  <div className="py-3">
-                    <div
-                      className="w-4 h-4 left-3 absolute 
-                    mt-1 bg-white rotate-45"
-                    ></div>
-                  </div>
-                  <div className="bg-white p-5 rounded-lg">
-                    {link.sublinks.map((mysublinks, index) => (
-                      <div key={index}>
-                        <h1
-                          onClick={() =>
-                            subHeading !== mysublinks.Head
-                              ? setSubHeading(mysublinks.Head)
-                              : setSubHeading("")
-                          }
-                          className="text-base pb-2 fon-semibold hover:scale-105 hover:text-blue-700"
-                        >
-                          <Link href={mysublinks.link}>{mysublinks.Head}</Link>
-                          {mysublinks.submenu && (
-                            <span className="pl-2 inline-block">
-                              {subHeading === mysublinks.Head ? (
-                                <IoChevronUp />
-                              ) : (
-                                <IoChevronDown />
+              <div
+                className={`absolute top-full pt-3 hidden group-hover/menu:block hover:block z-50 ${
+                  alignRight ? "right-0" : "left-0"
+                }`}
+              >
+                <div
+                  className={`bg-white dark:bg-[#10243A] rounded-[12px] shadow-[0_18px_40px_rgba(11,28,43,0.18)] border border-[#E5E0D5] dark:border-[#1E354D] border-t-2 border-t-[#C8A96B] p-3 ${
+                    isWideMenu ? "w-[540px]" : "w-64"
+                  }`}
+                >
+                  <ul
+                    className={
+                      isWideMenu
+                        ? "grid grid-cols-2 gap-1"
+                        : "flex flex-col gap-0.5"
+                    }
+                  >
+                    {link.sublinks.map((mysublinks) => {
+                      const isSubOpen = subHeading === mysublinks.Head;
+                      const nestedItems = getNestedItems(mysublinks);
+
+                      return (
+                        <li key={mysublinks.Head}>
+                          {mysublinks.submenu ? (
+                            <div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSubHeading(
+                                    isSubOpen ? "" : mysublinks.Head
+                                  )
+                                }
+                                className={`w-full flex items-center justify-between px-3 py-2 rounded-[8px] text-sm font-medium transition-colors duration-[250ms] ${
+                                  isSubOpen
+                                    ? "bg-[#F7F4EC] dark:bg-[#0B1C2B] text-[#10243A] dark:text-[#C8A96B]"
+                                    : "text-[#263445] dark:text-[#E5E0D5] hover:bg-[#F7F4EC] dark:hover:bg-[#0B1C2B] hover:text-[#10243A] dark:hover:text-[#C8A96B]"
+                                }`}
+                              >
+                                <span>{mysublinks.Head}</span>
+                                <IoChevronForward
+                                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                                    isSubOpen
+                                      ? "rotate-90 text-[#C8A96B]"
+                                      : "text-[#8A96A3]"
+                                  }`}
+                                />
+                              </button>
+                              {isSubOpen && (
+                                <ul className="mt-1 ml-2 pl-2.5 border-l-2 border-[#C8A96B]/60 space-y-0.5 max-h-56 overflow-y-auto">
+                                  {nestedItems.map((slink, idx) => (
+                                    <li key={`${slink.link}-${idx}`}>
+                                      <Link
+                                        href={slink.link}
+                                        className="block px-2.5 py-1.5 rounded-[8px] text-xs font-medium text-[#687887] dark:text-[#CBD5E1] hover:bg-[#F7F4EC] dark:hover:bg-[#0B1C2B] hover:text-[#10243A] dark:hover:text-[#C8A96B] transition-colors"
+                                      >
+                                        {slink.name}
+                                      </Link>
+                                    </li>
+                                  ))}
+                                </ul>
                               )}
-                            </span>
+                            </div>
+                          ) : (
+                            <Link
+                              href={mysublinks.link}
+                              className={`block px-3 py-2 rounded-[8px] text-sm font-medium transition-colors duration-[250ms] ${
+                                pathname === mysublinks.link
+                                  ? "bg-[#F7F4EC] dark:bg-[#0B1C2B] text-[#10243A] dark:text-[#C8A96B] font-semibold"
+                                  : "text-[#263445] dark:text-[#E5E0D5] hover:bg-[#F7F4EC] dark:hover:bg-[#0B1C2B] hover:text-[#10243A] dark:hover:text-[#C8A96B]"
+                              }`}
+                            >
+                              {mysublinks.Head}
+                            </Link>
                           )}
-                        </h1>
-                        <div
-                          className={`${
-                            subHeading === mysublinks.Head ? "" : "hidden"
-                          }`}
-                        >
-                          {mysublinks.submenu &&
-                          mysublinks.Head === "Infrastructure"
-                            ? infra.map((slink, index) => (
-                                <li
-                                  key={index}
-                                  className="text-sm pl-4 text-gray-600 my-2.5 hover:scale-105 hover:text-blue-700"
-                                >
-                                  <Link href={slink.link}>{slink.name}</Link>
-                                </li>
-                              ))
-                            : mysublinks.sublink.map((slink, index) => (
-                                <li
-                                  key={index}
-                                  className="text-sm pl-4 text-gray-600 my-2.5 hover:scale-105 hover:text-blue-700"
-                                >
-                                  <Link href={slink.link}>{slink.name}</Link>
-                                </li>
-                              ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
               </div>
             )}
-          </div>
-          {/* Mobile Menu */}
-          <div className={`${heading === link.name ? "lg:hidden" : "hidden"}`}>
-            {link.submenu &&
-              link.sublinks.map((slinks, index) => (
-                <div key={index}>
-                  <div>
-                    <h1
-                      onClick={() =>
-                        subHeading !== slinks.Head
-                          ? setSubHeading(slinks.Head)
-                          : setSubHeading("")
-                      }
-                      className="py-4 pl-7 lg:pr-0 pr-5 flex justify-between items-center cursor-pointer"
-                    >
-                      {slinks.link ? (
-                        <Link href={slinks.link} onClick={() => setOpen(!open)}>
-                          {" "}
-                          {slinks.Head}
-                        </Link>
-                      ) : (
-                        slinks.Head
-                      )}
-                      {slinks.submenu && (
-                        <span>
-                          {subHeading === slinks.Head ? (
-                            <IoChevronUp className="cursor-pointer" />
-                          ) : (
-                            <IoChevronDown className="cursor-pointer" />
-                          )}
-                        </span>
-                      )}
-                    </h1>
-                    {slinks.submenu && (
-                      <div
-                        className={`${
-                          subHeading === slinks.Head ? "lg:hidden" : "hidden"
-                        }`}
-                      >
-                        {slinks.Head === "Infrastructure"
-                          ? infra.map((slink, index) => (
-                              <li
-                                className="py-3 pl-14 text-gray-600"
-                                key={index}
-                              >
-                                <Link
-                                  href={slink.link}
-                                  onClick={() => setOpen(!open)}
-                                >
-                                  {slink.name}
-                                </Link>
-                              </li>
-                            ))
-                          : slinks.sublink.map((slink, index) => (
-                              <li
-                                className="py-3 pl-14 text-gray-600"
-                                key={index}
-                              >
-                                <Link
-                                  href={slink.link}
-                                  onClick={() => setOpen(!open)}
-                                >
-                                  {slink.name}
-                                </Link>
-                              </li>
-                            ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-          </div>
-        </div>
-      ))}
+          </li>
+        );
+      })}
     </>
   );
 };

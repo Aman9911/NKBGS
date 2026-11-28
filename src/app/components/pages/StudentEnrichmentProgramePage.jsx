@@ -1,94 +1,151 @@
 "use client";
+import BackgroundWithData from "@/app/components/client/BackgroundWithData";
 import Container from "@/app/components/client/Container";
 import studentEnrichmentService from "@/appwrite/appwriteStudentEnrichment";
-import pdfUploadService from "@/appwrite/pdfUploadService";
+import { SparklesIcon, UserGroupIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState } from "react";
+
+const enrichmentPillars = [
+  {
+    code: "01",
+    title: "Workshops & Competitions",
+    desc: "Skill-building sessions, cultural festivals, and inter-school platforms to discover talents.",
+  },
+  {
+    code: "02",
+    title: "Creative Arts & Sports",
+    desc: "Special emphasis on music, drama, and athletics nurturing creativity and teamwork.",
+  },
+  {
+    code: "03",
+    title: "Community & Service",
+    desc: "Engaging local initiatives that foster empathy and active social responsibility.",
+  },
+  {
+    code: "04",
+    title: "Mentorship & Leadership",
+    desc: "Guided peer-leadership training building confidence, communication, and collaboration.",
+  },
+];
+
+const outcomes = [
+  "Creative Thinking & Teamwork",
+  "Confident Communication",
+  "Empathy & Civic Awareness",
+  "Leadership & Life Skills",
+];
 
 const StudentEnrichmentProgramePage = () => {
   const [development, setDevelopment] = useState([]);
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
-    try {
-      studentEnrichmentService.getStudentEnrichment().then((data) => {
-        if (data) {
-          setDevelopment(data.documents.reverse());
+    let active = true;
+    studentEnrichmentService
+      .getStudentEnrichment()
+      .then((data) => {
+        if (active && data?.documents) {
+          setDevelopment([...data.documents].reverse());
         }
+      })
+      .catch((error) => {
+        console.error("Fail to get Student Enrichment", error);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
-    } catch (error) {
-      console.error("Fail to get Student Enrichment", error);
-      return error;
-    }
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleFilePreview = async (id) => {
-    try {
-      const fileDownload = await pdfUploadService.getFileDownload(id);
-      const blob = await fetch(fileDownload.href).then((res) => res.blob());
-      const url = URL.createObjectURL(blob);
-      if (url) {
-        window.open(url);
-      }
-    } catch (error) {
-      throw new Error("Sorry there is some issue in network", error);
-    }
-  };
+  const enrichedIntro = (
+    <div className="space-y-4">
+      <p>
+        The Student Enrichment Programme at NKBGS School is a dynamic initiative
+        aimed at cultivating well-rounded individuals. This comprehensive
+        programme features a variety of activities, such as skill-building
+        workshops, cultural festivals, and inter-school competitions, providing
+        students with opportunities to discover and develop their interests.
+        Special emphasis is placed on extracurricular activities like music,
+        drama, and sports, which help nurture creativity and teamwork.
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+        {enrichmentPillars.map((item) => (
+          <div
+            key={item.code}
+            className="rounded-[10px] bg-[#F7F4EC]/75 dark:bg-[#0B1C2B] border border-[#E5E0D5] dark:border-[#1E354D] p-4 space-y-1.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-nav text-xs font-bold text-[#C8A96B]">
+                {item.code}
+              </span>
+              <span className="h-1.5 w-1.5 rounded-full bg-[#C8A96B]" />
+            </div>
+            <h3 className="font-serif text-base font-bold text-[#10243A] dark:text-white">
+              {item.title}
+            </h3>
+            <p className="text-xs sm:text-sm text-[#687887] dark:text-[#CBD5E1] leading-relaxed">
+              {item.desc}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  const aside = (
+    <div className="space-y-4">
+      <div className="rounded-[12px] bg-[#10243A] dark:bg-[#0B1C2B] border border-[#1E354D] p-6 text-white space-y-4">
+        <div className="flex items-center gap-2 text-[#C8A96B]">
+          <SparklesIcon className="w-5 h-5" />
+          <span className="font-nav text-[11px] font-semibold uppercase tracking-[0.16em]">
+            Holistic Growth
+          </span>
+        </div>
+        <h3 className="font-serif text-xl font-bold text-white leading-snug">
+          Life Skills for Future Endeavors
+        </h3>
+        <ul className="space-y-2.5 text-xs sm:text-sm text-[#CBD5E1]">
+          {outcomes.map((item) => (
+            <li key={item} className="flex items-start gap-2">
+              <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#C8A96B] shrink-0" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="rounded-[12px] bg-[#F7F4EC] dark:bg-[#0B1C2B] border border-[#E5E0D5] dark:border-[#1E354D] p-5 space-y-2.5">
+        <div className="flex items-center gap-2 text-[#B59454] dark:text-[#C8A96B]">
+          <UserGroupIcon className="w-4 h-4" />
+          <span className="font-nav text-[11px] font-semibold uppercase tracking-[0.16em]">
+            Beyond Academics
+          </span>
+        </div>
+        <p className="text-xs sm:text-sm text-[#263445] dark:text-[#CBD5E1] leading-relaxed">
+          Combining music, drama, athletics, mentorship, and community service
+          to nurture confident young leaders.
+        </p>
+      </div>
+    </div>
+  );
 
   return (
     <Container>
-      <div
-        className="relative min-h-screen bg-cover bg-center"
-        style={{
-          backgroundImage: "url('/images/heroBanner/building.png')",
-          backgroundAttachment: "fixed",
-          backgroundSize: "cover",
-        }}
-      >
-        <div className="absolute inset-0 bg-black opacity-30"></div>
-        <div className="relative z-10 md:p-8 ">
-          <div className="p-2 text-wrap bg-slate-100/50 rounded-md">
-            <h1 className="text-3xl  text-center font-bold text-indigo-600">
-              Student Enrichment Programe
-            </h1>
-            <p className="mt-2 ">
-              The Student Enrichment Programme at NKBGS School is a dynamic
-              initiative aimed at cultivating well-rounded individuals. This
-              comprehensive programme features a variety of activities, such as
-              skill-building workshops, cultural festivals, and inter-school
-              competitions, providing students with opportunities to discover
-              and develop their interests. Special emphasis is placed on
-              extracurricular activities like music, drama, and sports, which
-              help nurture creativity and teamwork.
-            </p>
-            <p className="my-2 ">
-              Additionally, the programme includes community service projects
-              that encourage students to engage with their local environment,
-              fostering empathy and a sense of social responsibility. Mentorship
-              and leadership training are integral components, empowering
-              students to take initiative and lead their peers effectively.
-              Through these enriching experiences, students gain confidence,
-              enhance their communication skills, and learn the value of
-              collaboration. Overall, the Student Enrichment Programme at NKBGS
-              School not only prepares students for academic success but also
-              equips them with the life skills necessary for future endeavors.
-            </p>
-            <div className="md:ml-2">
-              {development.map((data, index) => (
-                <div key={data.$id} className="table-row">
-                  <p className="table-cell md:px-1">{index + 1}.</p>
-                  <p className="table-cell md:px-1">
-                    {data.date.split("T")[0].split("-").reverse().join("-")}
-                  </p>
-                  <p
-                    className="table-cell md:px-1 text-blue-600 cursor-pointer"
-                    onClick={() => handleFilePreview(data.link)}
-                  >
-                    {data.name.split(".")[0]}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+      <BackgroundWithData
+        eyebrow="Beyond Curriculum"
+        heading="Student Enrichment Programe"
+        subtitle="Cultivating creativity, leadership, confidence, and essential life skills beyond classroom academics."
+        sectionEyebrow="Holistic Student Development"
+        sectionTitle="Enrichment Pillars &amp; Leadership Training"
+        para1={enrichedIntro}
+        para2="Additionally, the programme includes community service projects that encourage students to engage with their local environment, fostering empathy and a sense of social responsibility. Mentorship and leadership training are integral components, empowering students to take initiative and lead their peers effectively. Through these enriching experiences, students gain confidence, enhance their communication skills, and learn the value of collaboration. Overall, the Student Enrichment Programme at NKBGS School not only prepares students for academic success but also equips them with the life skills necessary for future endeavors."
+        aside={aside}
+        development={development}
+        loading={loading}
+      />
     </Container>
   );
 };

@@ -1,145 +1,109 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import AdminNkbgsFamilyForm from "@/app/components/AdminNkbgsFamilyForm";
+import { SkeletonBlock } from "@/app/components/ui/Skeleton";
 import nkbgsFamilyService from "@/appwrite/appwriteNkbgsFamily";
-import imageUploadService from "@/appwrite/imageUploadService";
-import Input from "@/app/components/inputs/Input";
-import Button from "@/app/components/Button";
-import { Controller, useForm } from "react-hook-form";
-import ImageUpload from "@/app/components/inputs/ImageUpload";
-import Card from "@/app/components/Card";
-import toast from "react-hot-toast";
+import { ArrowLeftIcon } from "@heroicons/react/24/outline";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import SelectBox from "@/app/components/inputs/SelectBox";
-
-const departmentPriority = [
-  { value: "", label: "Select an option" },
-  { value: "Management", label: "Management" },
-  { value: "English", label: "English" },
-  { value: "Science", label: "Science" },
-  { value: "Mathematics", label: "Mathematics" },
-  { value: "Commerce", label: "Commerce" },
-  { value: "Economics", label: "Economics" },
-  { value: "Social Studies", label: "Social Studies" },
-  { value: "IT", label: "IT" },
-  { value: "Psychology", label: "Psychology" },
-  { value: "Physical Education", label: "Physical Education" },
-  { value: "Hindi & Sanskrit", label: "Hindi & Sanskrit" },
-  { value: "French & German", label: "French & German" },
-  { value: "Library", label: "Library" },
-  { value: "Fine Arts", label: "Fine Arts" },
-  { value: "Music", label: "Music" },
-  { value: "Dance", label: "Dance" },
-  { value: "Sports", label: "Sports" },
-  { value: "Yoga", label: "Yoga" },
-  { value: "Primary Wing", label: "Primary Wing" },
-  { value: "Pre Primary Wing", label: "Pre Primary Wing" },
-];
+import React, { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 
 const NkbgsFamilyId = ({ params }) => {
   const id = params.nkbgsFamilyId;
-  const [thumbnailToggle, setThumbnailToggle] = useState(false);
-  const [image, setImage] = useState([]);
   const router = useRouter();
-  const {
-    register,
-    handleSubmit,
-    control,
-    setValue,
-    formState: { errors },
-  } = useForm({ mode: "onBlur" });
+  const [member, setMember] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
-    nkbgsFamilyService.getNkbgsFamilyById(id).then((data) => {
-      if (data) {
-        setImage([data.file]);
-        setValue("name", data.name);
-        setValue("designation", data.designation);
-        setValue("qualification", data.qualification);
-        setValue("department", data.department);
-        setThumbnailToggle(true);
-      }
-    });
-  }, [setValue,id]);
-
-  const onSubmit = async (data) => {
-    const file =
-      data.file instanceof File
-        ? await imageUploadService.uploadFile(data.file)
-        : image;
-    if (file) {
-      await nkbgsFamilyService.updateNkbgsFamily(id, {
-        ...data,
-        file: file.$id,
+    let active = true;
+    nkbgsFamilyService
+      .getNkbgsFamilyById(id)
+      .then((data) => {
+        if (!active) return;
+        if (data) {
+          setMember(data);
+        } else {
+          setNotFound(true);
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to fetch member profile:", error);
+        if (active) {
+          setNotFound(true);
+          toast.error("Unable to load member profile", {
+            position: "top-right",
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
-      toast.success("Data uploaded successfully", { position: "top-right" });
-      router.push("/admin/dashboard/nkbgsFamily");
-    }
-  };
 
-  const handleImageDelete = () => {
-    imageUploadService.deleteFile(image);
-    setImage([]);
-    toast.success("Image deleted successfully", { position: "top-right" });
-  };
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   return (
-    <div className="pt-12">
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <Input
-          id="name"
-          label="Name"
-          errors={errors}
-          register={register}
-          required
-          classname={"flex flex-col gap-8 mb-4 px-4"}
-        />
-        <Input
-          id="designation"
-          label="Designation"
-          errors={errors}
-          register={register}
-          required
-          classname={"flex flex-col gap-8 mb-4 px-4"}
-        />
-        <Input
-          id="qualification"
-          label="Qualification"
-          errors={errors}
-          register={register}
-          required
-          classname={"flex flex-col gap-8 mb-4 px-4"}
-        />
-        <SelectBox
-              required
-              errors={errors}
-              options={departmentPriority}
-              label={"Select Department"}
-              id="department"
-              register={register}
-            />
-        {/* <Input
-          id="department"
-          label="Department"
-          errors={errors}
-          register={register}
-          required
-          classname={"flex flex-col gap-8 mb-4 px-4"}
-        /> */}
-        <div className="mb-4">
-          <label className="font-bold text-gray-800 text-2xl">Image </label>
-          <Controller
-            name="file"
-            control={control}
-            render={({ field: { onChange } }) => (
-              <ImageUpload onChange={onChange} />
-            )}
-          />
-          {thumbnailToggle && (
-            <Card modals={image} handleDelete={handleImageDelete} />
-          )}
+    <div className="space-y-6">
+      <section className="rounded-[12px] bg-white dark:bg-[#10243A] border border-[#E5E0D5] dark:border-[#1E354D] shadow-[0_6px_24px_rgba(16,36,58,0.06)] p-6 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E5E0D5] dark:border-[#1E354D]">
+          <div>
+            <span className="font-nav text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C8A96B]">
+              Faculty Directory
+            </span>
+            <h2 className="font-serif text-xl font-bold text-[#10243A] dark:text-white mt-0.5">
+              {member ? `Edit Profile · ${member.name}` : "Edit Faculty Profile"}
+            </h2>
+          </div>
+
+          <Link
+            href="/admin/dashboard/nkbgsFamily"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-[#F7F4EC] dark:bg-[#0B1C2B] border border-[#E5E0D5] dark:border-[#1E354D] hover:border-[#C8A96B] font-nav text-xs font-semibold text-[#10243A] dark:text-[#CBD5E1] transition-colors self-start sm:self-auto"
+          >
+            <ArrowLeftIcon className="w-3.5 h-3.5 text-[#C8A96B]" />
+            <span>Back to Directory</span>
+          </Link>
         </div>
-        <Button label="Submit" type="submit" className="mt-4" />
-      </form>
+
+        {loading ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-7 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <SkeletonBlock className="h-11 w-full rounded-[8px]" />
+                <SkeletonBlock className="h-11 w-full rounded-[8px]" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <SkeletonBlock className="h-11 w-full rounded-[8px]" />
+                <SkeletonBlock className="h-11 w-full rounded-[8px]" />
+              </div>
+              <SkeletonBlock className="h-24 w-full rounded-[12px]" />
+            </div>
+            <div className="lg:col-span-5">
+              <SkeletonBlock className="h-72 w-full rounded-[12px]" />
+            </div>
+          </div>
+        ) : notFound ? (
+          <div className="rounded-[10px] bg-[#F7F4EC]/70 dark:bg-[#0B1C2B] border border-[#E5E0D5] dark:border-[#1E354D] p-10 text-center space-y-3">
+            <p className="text-sm text-[#687887] dark:text-[#CBD5E1]">
+              This faculty profile could not be found.
+            </p>
+            <Link
+              href="/admin/dashboard/nkbgsFamily"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[8px] bg-[#10243A] text-[#C8A96B] font-nav text-xs font-semibold"
+            >
+              Return to Directory
+            </Link>
+          </div>
+        ) : (
+          <AdminNkbgsFamilyForm
+            initialMember={member}
+            onSuccess={() => router.push("/admin/dashboard/nkbgsFamily")}
+            onCancel={() => router.push("/admin/dashboard/nkbgsFamily")}
+          />
+        )}
+      </section>
     </div>
   );
 };

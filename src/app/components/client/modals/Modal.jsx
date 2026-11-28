@@ -6,6 +6,8 @@ const Modal = ({
   isOpen,
   onClose,
   body,
+  title,
+  subtitle,
   disabled,
   classname = "md:w-4/6 lg:w-3/6 xl:w-2/5",
 }) => {
@@ -29,42 +31,81 @@ const Modal = ({
     setShowModal(false);
     setTimeout(() => {
       onClose();
-    }, 300);
-  }, [disabled,onClose]);
+    }, 250);
+  }, [disabled, onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        handleClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, handleClose]);
 
   if (!isOpen) {
     return null;
   }
+
   return (
-    <>
-      <div className="justify-center items-center flex overflow-x-hidden overflow-y-auto fixed inset-0 z-50 outline-none focus:outline-none bg-neutral-800/70">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title || "Dialog"}
+      onClick={handleClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-x-hidden overflow-y-auto bg-[#0B1C2B]/85 backdrop-blur-sm"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`relative w-full ${classname} my-auto mx-auto`}
+      >
         <div
-          className={`relative md:top-2 w-full ${classname}  my-auto mx-auto h-auto lg:h-auto md:h-auto`}
+          className={`transition-all duration-[250ms] ${
+            showModal ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
+          }`}
         >
-          {/* CONTENT */}
-          <div
-            className={`translate duration-300 h-full 
-            ${showModal ? "translate-y-0" : "translate-y-full"}
-            ${showModal ? "opacity-100" : "opacity-0"}
-          `}
-          >
-            <div className="translate h-full lg:h-auto md:h-auto border-0 rounded-lg shadow-lg relative flex flex-col w-full bg-white outline-none focus:outline-none">
-              {/* HEADER */}
-              <div className="flex items-center pt-4 rounded-t justify-center relative ">
+          <div className="relative flex flex-col w-full max-h-[92vh] rounded-[12px] bg-white dark:bg-[#10243A] shadow-2xl border border-[#E5E0D5] dark:border-[#C8A96B]/45 overflow-hidden">
+            {title ? (
+              <div className="flex items-center justify-between gap-4 px-5 py-3.5 bg-[#10243A] dark:bg-[#0B1C2B] border-b border-white/10 shrink-0">
+                <div className="min-w-0 flex items-center gap-3">
+                  <h3 className="font-serif text-base sm:text-lg font-semibold text-white truncate">
+                    {title}
+                  </h3>
+                  {subtitle && (
+                    <span className="hidden sm:inline-flex shrink-0 px-2.5 py-0.5 rounded-full bg-white/10 border border-[#C8A96B]/40 font-nav text-[11px] font-semibold text-[#C8A96B]">
+                      {subtitle}
+                    </span>
+                  )}
+                </div>
                 <button
+                  type="button"
+                  aria-label="Close modal"
                   onClick={handleClose}
-                  className="p-1 border-0 hover:opacity-70 transition absolute left-2"
+                  className="shrink-0 w-8 h-8 rounded-[8px] bg-white/10 hover:bg-[#C8A96B] text-[#CBD5E1] hover:text-[#10243A] flex items-center justify-center transition-colors duration-200 cursor-pointer"
                 >
                   <IoMdClose size={18} />
                 </button>
               </div>
-              {/* BODY */}
-              <div className="relative pt-4 flex">{body}</div>
+            ) : (
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={handleClose}
+                className="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-[#10243A] hover:bg-[#C8A96B] text-[#C8A96B] hover:text-[#10243A] border border-[#C8A96B]/50 flex items-center justify-center transition-colors duration-[250ms] cursor-pointer"
+              >
+                <IoMdClose size={18} />
+              </button>
+            )}
+
+            <div className="relative p-4 sm:p-5 flex w-full overflow-y-auto">
+              {body}
             </div>
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 };
 

@@ -1,14 +1,25 @@
-import DisplayFeedback from './client/DisplayFeedback'
+import DisplayFeedback from "./client/DisplayFeedback";
+import SectionHeader from "@/app/components/ui/SectionHeader";
+import LuxuryButton from "@/app/components/ui/LuxuryButton";
 
 const Feedback = () => {
   return (
-    <div className="text-center">
-      <h1 className="font-bold text-xl lg:text-5xl md:text-5xl">
-        What Our Student Feedback
-      </h1>
-      <DisplayFeedback/>       
-    </div>
-  )
-}
+    <div className="w-full">
+      <SectionHeader
+        eyebrow="Community Voices"
+        title="Parent &amp; Student Testimonials"
+        subtitle="Reflections from our scholars and families on mentorship, academic rigour, and campus culture."
+      />
 
-export default Feedback
+      <DisplayFeedback />
+
+      <div className="mt-4 text-center">
+        <LuxuryButton href="/parentsFeedback" variant="secondary">
+          Read Parent Feedback
+        </LuxuryButton>
+      </div>
+    </div>
+  );
+};
+
+export default Feedback;

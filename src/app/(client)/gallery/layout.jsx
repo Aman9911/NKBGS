@@ -8,12 +8,7 @@ export const metadata = {
 };
 
 const GalleryLayout = ({ children }) => {
-  return (
-    <div className="min-h-screen">
-      <GalleryNav />
-      {children}
-    </div>
-  );
+  return <GalleryNav>{children}</GalleryNav>;
 };
 
 export default GalleryLayout;

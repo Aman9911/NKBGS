@@ -9,65 +9,68 @@ import { memo } from "react";
 
 const data = [
   {
-    name: "Aman Singh",
+    name: "Mohit",
     clas: "XII-B",
     img: "/images/feedback/feed1.png",
     feedback:
-      "thank you for your continuous dedication and effort in providing quality education and fostering a supportive environment for all students to thrive!",
+      "Thank you for your continuous dedication and effort in providing quality education and fostering a supportive environment for all students to thrive!",
   },
   {
-    name: "Sandeep Gagan",
+    name: "Rani",
     clas: "XII-A",
     img: "/images/feedback/feed2.png",
     feedback:
       "I truly appreciate the dedication of the teachers. Thank you for creating an inspiring and supportive learning environment!",
   },
   {
-    name: "Himanshu gupta",
+    name: "Shivani",
     clas: "XII-C",
     img: "/images/feedback/feed3.png",
     feedback:
       "I truly appreciate the dedication and hard work of the teachers and staff. Thank you for providing a positive and supportive learning environment!",
   },
   {
-    name: "Rahul gupta",
+    name: "Rahul Gupta",
     clas: "XII-C",
     img: "/images/feedback/feed3.png",
     feedback:
-      "I truly appreciate the dedication and hard work of the teachers and staff. Thank you for providing a positive and supportive learning environment!",
+      "The mentorship, modern labs, and co-curricular encouragement here have helped me grow with confidence every single year.",
   },
 ];
 
 const DisplayFeedback = () => {
   return (
-    <>
-      <Swiper
-        slidesPerView={1}
-        breakpoints={{ 768: { slidesPerView: 2 }, 1024: { slidesPerView: 3 } }}
-        loop={true}
-        pagination={{
-          clickable: true,
-        }}
-        modules={[Pagination, Autoplay, Navigation]}
-        className="mySwiper w-screen"
-        autoplay={{
-          delay: 2000,
-          disableOnInteraction: false,
-          pauseOnMouseEnter:true,
-        }}
-      >
-        {data.map((item, index) => (
-          <SwiperSlide key={item.name}>
-            <FeedbackCard              
-              name={item.name}
-              clas={item.clas}
-              img={item.img}
-              feedback={item.feedback}
-            />
-          </SwiperSlide>
-        ))}
-      </Swiper>
-    </>
+    <Swiper
+      slidesPerView={1}
+      spaceBetween={24}
+      breakpoints={{
+        640: { slidesPerView: 1 },
+        768: { slidesPerView: 2 },
+        1024: { slidesPerView: 3 },
+      }}
+      loop={true}
+      pagination={{
+        clickable: true,
+      }}
+      modules={[Pagination, Autoplay, Navigation]}
+      className="w-full pb-12"
+      autoplay={{
+        delay: 3500,
+        disableOnInteraction: false,
+        pauseOnMouseEnter: true,
+      }}
+    >
+      {data.map((item) => (
+        <SwiperSlide key={item.name} className="h-auto">
+          <FeedbackCard
+            name={item.name}
+            clas={item.clas}
+            img={item.img}
+            feedback={item.feedback}
+          />
+        </SwiperSlide>
+      ))}
+    </Swiper>
   );
 };
 

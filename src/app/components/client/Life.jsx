@@ -1,6 +1,7 @@
 "use client";
 import { memo } from "react";
 import DisplayLife from "./DisplayLife";
+import SectionHeader from "@/app/components/ui/SectionHeader";
 
 const data = [
   { name: "Innovation", image: "/images/life/innovation.jpeg" },
@@ -13,18 +14,19 @@ const data = [
 
 const Life = () => {
   return (
-    <div className="text-center" >
-      <h1 className="font-bold text-xl lg:text-5xl md:text-5xl">
-        Life at NKBGS
-      </h1>
-      <p className="text-lg lg:text-2xl md:text-2xl font-semibold">
-        Transforming Ideas into Impact
-      </p>
-       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:flex lg:flex-row lg:my-5">
-      {data.map((item) => (
+    <div className="w-full">
+      <SectionHeader
+        eyebrow="Transforming Ideas into IMPACT"
+        title="Teaching Methodology &amp; Life at NKBGS"
+        subtitle="Six foundational pillars—Innovation, Mathematics, Physics, Arts, Computing &amp; Technology—uniting to create lasting IMPACT."
+        dark
+      />
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-5">
+        {data.map((item) => (
           <DisplayLife key={item.name} name={item.name} image={item.image} />
         ))}
-         </div>
+      </div>
     </div>
   );
 };

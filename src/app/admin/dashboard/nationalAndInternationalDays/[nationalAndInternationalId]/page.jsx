@@ -1,38 +1,28 @@
-"use client"
-import Infra from '@/app/components/Infra'
-import nationalAndInternationalService from '@/appwrite/appwriteNationalAndInternational'
-import imageUploadService from '@/appwrite/imageUploadService'
-import { useRouter } from 'next/navigation'
-import React, { useEffect, useState } from 'react'
-import toast from 'react-hot-toast'
+"use client";
+import AdminEditorialEditor from "@/app/components/AdminEditorialEditor";
+import nationalAndInternationalService from "@/appwrite/appwriteNationalAndInternational";
+import React from "react";
 
-const NationalAndInternationalId = ({params}) => {
-  const [infrastructure, setInfrastructure] = useState(null);
-  const id=params.nationalAndInternationalId
-  const router = useRouter()
-
-  useEffect( () => {
-    nationalAndInternationalService.getNationalAndInternationalById(id).then((infraData)=>{
-      if (infraData) {
-        setInfrastructure(infraData);
-      }
-    });
-  }, [id]);
-
-  const onSubmit = async(data) => {
-    const thumbnail = data.thumbnail instanceof File ? await imageUploadService.uploadFile(data.thumbnail) : data?.thumbnail;
-    if (thumbnail){
-      await nationalAndInternationalService.updateNationalAndInternational(id,{...data,thumbnail:thumbnail.$id})
-      toast.success("Data uploaded successfully",{position:"top-right"})      
-      router.push('/admin/dashboard/nationalAndInternationalDays')
-    }
-  };
-
+const NationalAndInternationalId = ({ params }) => {
   return (
-    <div>
-      <Infra infrastructure={infrastructure} onSubmit={onSubmit}/>
-    </div>
-  )
-}
+    <AdminEditorialEditor
+      id={params.nationalAndInternationalId}
+      eyebrow="Cultural & Civic Observances"
+      fallbackHeading="Edit Observance"
+      backLabel="Back to Observances"
+      backPath="/admin/dashboard/nationalAndInternationalDays"
+      itemLabel="Observance"
+      fetchById={(docId) =>
+        nationalAndInternationalService.getNationalAndInternationalById(docId)
+      }
+      updateById={(docId, payload) =>
+        nationalAndInternationalService.updateNationalAndInternational(
+          docId,
+          payload
+        )
+      }
+    />
+  );
+};
 
-export default NationalAndInternationalId
+export default NationalAndInternationalId;

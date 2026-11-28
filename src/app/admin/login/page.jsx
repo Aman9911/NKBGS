@@ -1,27 +1,72 @@
 "use client";
-import Image from "next/image";
-import React, { useState } from "react";
-import logo from "../../../../public/logo.png";
-import { useForm } from "react-hook-form";
-import { useRouter } from "next/navigation";
-import Container from "@/app/components/Container";
+import AdminAuthShell, {
+  ADMIN_INPUT_CLASS,
+  ADMIN_LABEL_CLASS,
+  ADMIN_SUBMIT_BUTTON_CLASS,
+} from "@/app/components/AdminAuthShell";
+import { startRouteProgress } from "@/app/components/client/RouteProgress";
 import authService from "@/appwrite/auth";
-import { useDispatch } from "react-redux";
 import { login as authLogin } from "@/store/authSlice";
-import toast from "react-hot-toast";
+import {
+  ArrowRightIcon,
+  EnvelopeIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  LockClosedIcon,
+} from "@heroicons/react/24/outline";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import toast from "react-hot-toast";
+import { useDispatch } from "react-redux";
+
+const getSafeRedirectTarget = () => {
+  if (typeof window === "undefined") return "/admin/dashboard/modal";
+  const nextParam = new URLSearchParams(window.location.search).get("next");
+  if (
+    nextParam &&
+    nextParam.startsWith("/admin/dashboard") &&
+    !nextParam.startsWith("//")
+  ) {
+    return nextParam;
+  }
+  return "/admin/dashboard/modal";
+};
 
 const Admin = () => {
   const {
     register,
     handleSubmit,
-    reset,
     formState: { errors },
   } = useForm();
 
   const dispatch = useDispatch();
   const [isDisabled, setIsDisabled] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    let active = true;
+    const restoreSessionIfValid = async () => {
+      const existingUser = await authService.getAccountSilently();
+      if (!active || !existingUser) return;
+      try {
+        setIsDisabled(true);
+        await authService.refreshJWT();
+        if (!active) return;
+        dispatch(authLogin(existingUser));
+        startRouteProgress();
+        router.replace(getSafeRedirectTarget());
+      } catch {
+        if (active) setIsDisabled(false);
+      }
+    };
+    restoreSessionIfValid();
+    return () => {
+      active = false;
+    };
+  }, [dispatch, router]);
 
   const handleForm = async (data) => {
     setIsDisabled(true);
@@ -31,108 +76,112 @@ const Admin = () => {
         const userData = await authService.getCurrentUser();
         if (userData) dispatch(authLogin(userData));
         toast.success("Login successfully", { position: "top-right" });
-        router.push("/admin/dashboard/modal");
+        startRouteProgress();
+        router.replace(getSafeRedirectTarget());
       }
     } catch (e) {
       setIsDisabled(false);
-      authService.logout().then(() => reset());
       toast.error("Please enter right details", { position: "top-right" });
     }
   };
+
   return (
-    <Container>
-      <div className="h-screen px-6 py-12 lg:px-8">
-        <div className="sm:mx-auto sm:w-full sm:max-w-sm">
-          <Image
-            className="mx-auto h-18 w-auto"
-            src={logo}
-            alt="Your Company"
-            width={2500}
-            height={2500}
-          />
-          <h2 className="mt-10 text-center text-2xl font-bold leading-9 tracking-tight text-gray-900">
-            Log in to your account
-          </h2>
+    <AdminAuthShell
+      eyebrow="Welcome Back"
+      title="Sign in to your account"
+      subtitle="Enter your registered administrator email and password."
+    >
+      <form className="space-y-5" onSubmit={handleSubmit(handleForm)}>
+        <div>
+          <label htmlFor="email" className={`${ADMIN_LABEL_CLASS} mb-2`}>
+            Email Address
+          </label>
+          <div className="relative">
+            <EnvelopeIcon className="w-4 h-4 text-[#8A96A3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="admin@nkbgs.edu.in"
+              {...register("email", {
+                required: "Please enter your email address",
+                pattern: {
+                  value: /\b[\w\.-]+@[\w\.-]+\.\w{2,4}\b/gi,
+                  message: "Please enter a valid email address",
+                },
+              })}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+          {errors.email && (
+            <p className="text-red-600 dark:text-red-400 text-xs mt-1.5 font-medium">
+              {errors.email.message}
+            </p>
+          )}
         </div>
 
-        <div className="mt-10 sm:mx-auto sm:w-full sm:max-w-sm">
-          <form className="space-y-6" onSubmit={handleSubmit(handleForm)}>
-            <div>
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium leading-6 text-gray-900"
-              >
-                Email address
-              </label>
-              <div className="mt-2">
-                <input
-                  id="email"
-                  {...register("email", {
-                    required: "Please enter email",
-                    pattern: {
-                      value: /\b[\w\.-]+@[\w\.-]+\.\w{2,4}\b/gi,
-                      message: "Email not valid",
-                    },
-                  })}
-                  className="block w-full rounded-md border-0 py-1.5 px-1 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
-                />
-                {errors.email && (
-                  <p className="text-red-500">{errors.email.message}</p>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="password"
-                  className="block text-sm font-medium leading-6 text-gray-900"
-                >
-                  Password
-                </label>
-                <div className="text-sm">
-                  <Link
-                    href="/admin/forgot_password"
-                    className="font-semibold text-indigo-600 hover:text-indigo-500"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
-              </div>
-              <div className="mt-2">
-                <input
-                  id="password"
-                  {...register("password", {
-                    required: "Please enter password",
-                    pattern: {
-                      value:
-                        /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,}$/gm,
-                      message: `- at least 8 characters \n
-- must contain at least 1 uppercase letter, 1 lowercase letter, and 1 number \n
-- Can contain special characters`,
-                    },
-                  })}
-                  type="password"
-                  className="block w-full rounded-md border-0 py-1.5 px-1 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6"
-                />
-                <p className="text-red-500">{errors?.password?.message}</p>
-              </div>
-            </div>
-
-            <div>
-              <button
-                type="submit"
-                className={`${
-                  isDisabled && "cursor-not-allowed opacity-70"
-                } flex w-full justify-center rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600`}
-              >
-                Log in
-              </button>
-            </div>
-          </form>
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <label htmlFor="password" className={ADMIN_LABEL_CLASS}>
+              Password
+            </label>
+            <Link
+              href="/admin/forgot_password"
+              className="font-nav text-xs font-semibold text-[#B59454] dark:text-[#C8A96B] hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+          <div className="relative">
+            <LockClosedIcon className="w-4 h-4 text-[#8A96A3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              {...register("password", {
+                required: "Please enter your password",
+                pattern: {
+                  value:
+                    /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,}$/gm,
+                  message:
+                    "• At least 8 characters\n• Must contain 1 uppercase, 1 lowercase, and 1 number",
+                },
+              })}
+              className={ADMIN_INPUT_CLASS}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8A96A3] hover:text-[#10243A] dark:hover:text-[#C8A96B] transition-colors cursor-pointer"
+            >
+              {showPassword ? (
+                <EyeSlashIcon className="w-4 h-4" />
+              ) : (
+                <EyeIcon className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+          {errors?.password?.message && (
+            <p className="text-red-600 dark:text-red-400 text-xs mt-1.5 font-medium whitespace-pre-line leading-relaxed">
+              {errors.password.message}
+            </p>
+          )}
         </div>
-      </div>
-    </Container>
+
+        <div className="pt-2">
+          <button
+            type="submit"
+            disabled={isDisabled}
+            className={ADMIN_SUBMIT_BUTTON_CLASS}
+          >
+            <span>{isDisabled ? "Signing in..." : "Log in to Dashboard"}</span>
+            {!isDisabled && <ArrowRightIcon className="w-4 h-4" />}
+          </button>
+        </div>
+      </form>
+    </AdminAuthShell>
   );
 };
 

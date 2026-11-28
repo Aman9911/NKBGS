@@ -1,4 +1,5 @@
 import Container from "@/app/components/client/Container";
+import PageHeader from "@/app/components/ui/PageHeader";
 
 const PtaBodyData = [
   {
@@ -94,45 +95,45 @@ export const metadata = {
 const PtaBody = () => {
   return (
     <Container>
-      <div className="container p-2 mx-auto rounded-md sm:p-4 text-gray-800 ">
-        <h2 className="mb-6 text-2xl font-semibold leading-tight text-center text-indigo-600">
-          Elected Members of PTA Body
-        </h2>
-        <div className="overflow-x-auto ">
-          <table className="min-w-full text-xs md:text-base">
-            <thead className="rounded-t-lg ">
-              <tr className="text-right">
-                <th title="Ranking" className="text-center ">
+      <PageHeader
+        eyebrow="Parent Partnership"
+        title="Elected Members of PTA Body"
+        subtitle="Parent representatives collaborating with the school across every grade."
+      />
+      <div className="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
+        <div className="overflow-x-auto rounded-[12px] border border-[#E5E0D5] dark:border-[#1E354D] bg-white dark:bg-[#10243A] shadow-[0_6px_24px_rgba(16,36,58,0.06)]">
+          <table className="min-w-full text-xs md:text-sm">
+            <thead className="bg-[#10243A] text-[#C8A96B] font-nav uppercase tracking-wider">
+              <tr className="border-b border-[#C8A96B]/40">
+                <th className="px-4 py-3.5 text-center font-semibold">
                   Representative of Class
                 </th>
-                <th title="Team name" className=" text-center">
+                <th className="px-4 py-3.5 text-center font-semibold">
                   Name
                 </th>
-                <th title="Wins" className="text-center">
+                <th className="px-4 py-3.5 text-center font-semibold">
                   Contact no.
                 </th>
-                <th title="Losses" className="text-center">
+                <th className="px-4 py-3.5 text-center font-semibold">
                   Email ID
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-[#E5E0D5] dark:divide-[#1E354D]">
               {PtaBodyData.map((item) => (
                 <tr
                   key={item.class}
-                  className="text-center border-b border-opacity-20 border-gray-800"
+                  className="text-center text-[#263445] dark:text-[#E5E0D5] hover:bg-[#F7F4EC]/70 dark:hover:bg-[#0B1C2B]/70 transition-colors"
                 >
-                  <td className="px-2 py-2 text-center">
-                    <span>{item.class}</span>
+                  <td className="px-4 py-3 font-nav font-semibold text-[#10243A] dark:text-[#C8A96B]">
+                    {item.class}
                   </td>
-                  <td className="px-2 py-2 text-center">
-                    <span>{item.name}</span>
+                  <td className="px-4 py-3 font-medium">{item.name}</td>
+                  <td className="px-4 py-3 text-[#687887] dark:text-[#CBD5E1]">
+                    {item.contact}
                   </td>
-                  <td className="px-2 py-2 text-center">
-                    <span>{item.contact}</span>
-                  </td>
-                  <td className="px-2 py-2 text-center">
-                    <span>{item.email}</span>
+                  <td className="px-4 py-3 text-[#687887] dark:text-[#CBD5E1]">
+                    {item.email}
                   </td>
                 </tr>
               ))}

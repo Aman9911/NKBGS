@@ -1,20 +1,22 @@
 import imageUploadService from "@/appwrite/imageUploadService";
+import { SkeletonBlock } from "@/app/components/ui/Skeleton";
 import Image from "next/image";
 import React from "react";
 
 const StudentCard = ({ data, tag }) => {
   if (tag === "loading") {
     return (
-      <div className="flex justify-center flex-col items-center py-1 relative w-[17rem] animate-pulse">
-        <div className="inset-0 rounded-xl shadow-2xl z-0 h-60 w-52 bg-purple-400" />
-        <p className="text-gray-700  text-xl font-bold leading-8 h-4 w-36 mt-1 bg-purple-400 rounded-sm"></p>
-        <p className="text-gray-700  text-xl font-bold leading-8 h-4 w-36 mt-1 bg-purple-400 rounded-sm"></p>
+      <div className="flex flex-col items-center p-4 relative w-[16.5rem] sm:w-[17rem] bg-white dark:bg-[#10243A] border border-[#E5E0D5] dark:border-[#1E354D] rounded-[12px] shadow-[0_6px_24px_rgba(16,36,58,0.05)]">
+        <SkeletonBlock className="rounded-[10px] h-60 w-full" />
+        <SkeletonBlock className="h-5 w-36 mt-3.5" />
+        <SkeletonBlock className="h-6 w-20 rounded-full mt-2" />
+        <SkeletonBlock className="h-3.5 w-32 mt-2" />
       </div>
     );
   }
 
   return (
-    <div className="flex justify-center flex-col items-center py-1 relative w-[17rem]">
+    <div className="group flex flex-col items-center p-4 relative w-[16.5rem] sm:w-[17rem] bg-white dark:bg-[#10243A] border border-[#E5E0D5] dark:border-[#1E354D] hover:border-[#C8A96B] rounded-[12px] shadow-[0_6px_24px_rgba(16,36,58,0.06)] hover:shadow-[0_12px_30px_rgba(16,36,58,0.12)] hover:-translate-y-1 transition-all duration-300">
       {tag && (
         <Image
           height={1200}
@@ -27,27 +29,44 @@ const StudentCard = ({ data, tag }) => {
               ? "second.png"
               : "third.png"
           }`}
-          className="w-14 h-16 left-0 top-0 absolute z-10"
+          className="w-14 h-16 left-2 top-2 absolute z-10 drop-shadow-md"
         />
       )}
 
-      <Image
-        width={1200}
-        height={1200}
-        className="inset-0 rounded-xl shadow-2xl z-0 h-60 w-52"
-        src={imageUploadService.getPreview(data?.photo).href}
-        alt="Student image"
-      />
-      <p className="text-gray-700  text-xl font-bold leading-8">{data?.name}</p>
-      <p className="text-gray-700  text-xl font-bold leading-8">
-        {data?.percentage}%
+      <div className="w-full h-60 rounded-[10px] overflow-hidden border border-[#E5E0D5] dark:border-[#1E354D] bg-[#F7F4EC] dark:bg-[#0B1C2B]">
+        <Image
+          width={1200}
+          height={1200}
+          className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-300"
+          src={imageUploadService.getPreview(data?.photo).href}
+          alt={data?.name || "Student image"}
+        />
+      </div>
+
+      <p className="font-serif text-[#10243A] dark:text-white text-lg font-semibold mt-3.5 text-center leading-snug">
+        {data?.name}
       </p>
-      <p className="text-gray-700  text-xl font-bold leading-8">
-        {data?.heading1}
-      </p>
-      <p className="text-gray-700  text-xl font-bold leading-8">
-        {data?.heading2}
-      </p>
+
+      {data?.percentage && (
+        <span className="mt-2 inline-flex items-center px-3 py-0.5 rounded-full bg-[#10243A] dark:bg-[#0B1C2B] border border-[#C8A96B]/60 font-nav text-[#C8A96B] text-sm font-bold">
+          {data?.percentage}%
+        </span>
+      )}
+
+      {(data?.heading1 || data?.heading2) && (
+        <div className="mt-2.5 pt-2.5 border-t border-[#E5E0D5] dark:border-[#1E354D] w-full text-center space-y-0.5">
+          {data?.heading1 && (
+            <p className="text-[#687887] dark:text-[#CBD5E1] text-xs sm:text-sm font-medium">
+              {data?.heading1}
+            </p>
+          )}
+          {data?.heading2 && (
+            <p className="text-[#687887] dark:text-[#94A3B8] text-xs font-medium">
+              {data?.heading2}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 };

@@ -10,11 +10,11 @@ export default function ClientOnlyAOS() {
 
   useEffect(() => {
     AOS.init({
-      duration: 1000, 
-      easing: "ease-in-out",
-      once: false,
+      duration: 650,
+      easing: "ease-out-cubic",
+      once: true,
       mirror: false,
-      offset: 100,
+      offset: 60,
     });
 
     const handleScroll = () => AOS.refresh();
